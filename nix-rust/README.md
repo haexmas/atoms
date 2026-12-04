@@ -1,15 +1,41 @@
 # Rust Nix devShell packages
 
 A `nix_packages`-only molecule contributing the standard Rust toolchain
-(`rustc`, `cargo`, `clippy`, `rustfmt`) to a consumer's composed Nix
-devShell.
+(`rustc`, `cargo`, `clippy`, `rustfmt`) and the `lld` linker to a consumer's
+composed Nix devShell.
 
 - Atom id: `com.github.haexmas.atoms.nix-rust`
-- Version: `0.1.0`
+- Version: `0.2.0`
 - Delivered atoms: a package fragment under `atoms.nix_packages` — no
   `flake.nix` of its own (adopt
   [`com.github.haexmas.atoms.nix-devshell-base`](../nix-devshell-base/)
   for that).
+
+## WebAssembly (`wasm32`)
+
+`lld` is here so that `cargo build --target wasm32-unknown-unknown` links:
+nixpkgs' `rustc` ships the standard library of `wasm32-unknown-unknown` (and
+`wasm32v1-none`) but not the `rust-lld` binary, so without `lld` the build
+compiles every crate and then fails with ``linker `lld` not found``. Measured
+with nixpkgs' `rustc` 1.98.1.
+
+A WebAssembly component does not need `wasm32-wasip2`: build the module for
+`wasm32-unknown-unknown`, which this covers, and turn it into a component
+(`wasm-tools component new`). A `wasip2` build imports `wasi:` interfaces from
+the standard library's runtime support, which a host that offers only its own
+interface refuses.
+
+What this does not cover, on purpose:
+
+- **`wasm32-wasip2`**: its standard library is not in nixpkgs' `rustc`. A
+  consumer that needs it delivers
+  `.devshell/rust-toolchain.toml` with the target, as
+  [`haex-vault`](../haex-vault/) does for Android (see
+  [`nix-devshell-base`](../nix-devshell-base/)).
+- **`wasm64-unknown-unknown`**: a Tier 3 target (nightly Rust, `-Zbuild-std`,
+  the memory64 proposal), so no stable toolchain offers it.
+- **`wasm-bindgen`**: the CLI must match the version a crate pins, so it is the
+  consumer's to install, not a fixed package here.
 
 Deliberately separate from
 [`com.github.haexmas.atoms.coding-guideline-rust`](../coding-guideline-rust/) (behavior/coding-guidance
