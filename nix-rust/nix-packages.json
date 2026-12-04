@@ -1,1 +1,1 @@
-["rustc", "cargo", "clippy", "rustfmt"]
+["rustc", "cargo", "clippy", "rustfmt", "lld"]
