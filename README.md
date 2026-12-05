@@ -130,6 +130,18 @@ dependency direction, abstractions, tests, and reviewable change size.
 - Kind: behavior fragment (`atoms.behavior`)
 - Path: [`general-coding/`](general-coding/)
 
+### `code-checks`
+
+Three of `general-coding`'s rules as a check that fails: at most 500 lines per
+hand-maintained source file, no test code in production files,
+and commits only in a linked worktree. It delivers one standard-library Python
+script and a `pre-commit` hook; a baseline in the consumer's own
+`.code-checks.json` lets a repository with existing violations adopt it.
+
+- Atom id: `com.github.haexmas.atoms.code-checks`
+- Kind: exclusive generic atom (`atoms.code_checks`) + git hook
+- Path: [`code-checks/`](code-checks/)
+
 ### Nix devShells
 
 [`com.github.haexmas.atoms.nix-devshell-base`](nix-devshell-base/) delivers
