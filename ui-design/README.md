@@ -53,11 +53,16 @@ commit SHA of this publisher repository:
 
 ```json
 {
-  "source": "https://github.com/haexmas/atoms",
-  "revision": "<full-40-char-sha>",
-  "molecules": [
-    "com.github.haexmas.atoms.speckit",
-    "com.github.haexmas.atoms.ui-design"
+  "spaex_version": "4",
+  "compounds": [
+    {
+      "source": "https://github.com/haexmas/atoms",
+      "revision": "<full-40-char-sha>",
+      "molecules": [
+        "com.github.haexmas.atoms.speckit",
+        "com.github.haexmas.atoms.ui-design"
+      ]
+    }
   ]
 }
 ```
