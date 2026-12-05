@@ -1,0 +1,16 @@
+{
+  "spaex_version": "4",
+  "id": "com.github.haexmas.atoms.code-checks",
+  "version": "0.1.0",
+  "priority": 20,
+  "atoms": {
+    "code_checks": [
+      ".code-checks/check.py"
+    ]
+  },
+  "install_hook": {
+    "interpreter": "python3",
+    "script": "install.py",
+    "on_failure": "warn"
+  }
+}

@@ -32,6 +32,9 @@
     "com.github.haexmas.atoms.general-coding": {
       "path": "general-coding"
     },
+    "com.github.haexmas.atoms.code-checks": {
+      "path": "code-checks"
+    },
     "com.github.haexmas.atoms.nix-devshell-base": {
       "path": "nix-devshell-base"
     },
