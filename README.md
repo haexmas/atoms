@@ -63,6 +63,20 @@ automation, pass an explicit comma-separated subset such as
 `--speckit-agents claude,codex`; never use `--speckit-agents all` as an
 unattended shortcut. See [`speckit/README.md`](speckit/README.md).
 
+### `ui-design`
+
+For projects with a user interface: one `DESIGN.md` per project decides
+colours, components and their behaviour, layouts and feedback, and every UI
+feature plans against it. The molecule adds a Spec Kit extension with
+`/speckit-design-init`, which writes the document from the existing code and
+the operator's decisions, and a mandatory `before_plan` hook that makes a plan
+name the building blocks it reuses, extends or adds. A project without an
+interface does not adopt it.
+
+- Atom id: `com.github.haexmas.atoms.ui-design`
+- Kind: behavior fragment (`atoms.behavior`) + Spec Kit extension
+- Path: [`ui-design/`](ui-design/)
+
 ### `spaex-constitution`
 
 The spaex project's own constitution: the authoritative `constitution.md`
