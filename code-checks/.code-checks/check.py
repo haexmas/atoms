@@ -70,15 +70,59 @@ _JS_IN_SOURCE = _pattern(r"\bimport\.meta\.vitest\b")
 _JS_TEST_DEFINITION = _pattern(
     r"^[ \t]*(?:(?:describe|it|test)(?:\.\w+)*[ \t]*\([ \t]*['\"`]|Deno\.test[ \t]*\()"
 )
-_JS_EXPORT = _pattern(r"^[ \t]*export[ \t]|\bmodule\.exports\b|^[ \t]*exports\.\w+[ \t]*=")
+_JS_EXPORT = _pattern(
+    r"^[ \t]*export\b|\bmodule\.exports\b|^[ \t]*exports\.\w+[ \t]*="
+)
+
+
+def _mask_js_literals_and_comments(data: bytes) -> bytes:
+    """Blank JS strings and comments so marker matching only sees code."""
+    masked = bytearray(data)
+    index = 0
+    while index < len(data):
+        current = data[index]
+        if current in (ord("'"), ord('"'), ord("`")):
+            quote = current
+            start = index
+            index += 1
+            while index < len(data):
+                if data[index] == ord("\\"):
+                    index += 2
+                elif data[index] == quote:
+                    index += 1
+                    break
+                else:
+                    index += 1
+            end = min(index, len(data))
+        elif data[index:index + 2] == b"//":
+            start = index
+            newline = data.find(b"\n", index + 2)
+            index = len(data) if newline < 0 else newline
+            end = index
+        elif data[index:index + 2] == b"/*":
+            start = index
+            close = data.find(b"*/", index + 2)
+            index = len(data) if close < 0 else close + 2
+            end = index
+        else:
+            index += 1
+            continue
+        keep_quotes = data[start] in (ord("'"), ord('"'), ord("`"))
+        for offset in range(start, end):
+            if keep_quotes and offset in (start, end - 1):
+                continue
+            if masked[offset] not in (ord("\n"), ord("\r")):
+                masked[offset] = ord(" ")
+    return bytes(masked)
 
 
 def _js_tests(data: bytes) -> re.Match[bytes] | None:
-    in_source = _JS_IN_SOURCE.search(data)
+    code = _mask_js_literals_and_comments(data)
+    in_source = _JS_IN_SOURCE.search(code)
     if in_source:
         return in_source
     definition = _JS_TEST_DEFINITION.search(data)
-    return definition if definition and _JS_EXPORT.search(data) else None
+    return definition if definition and _JS_EXPORT.search(code) else None
 
 
 _C_TESTS = _pattern(
@@ -89,10 +133,12 @@ _JVM_TESTS = _pattern(r"^[ \t]*@(?:Test|ParameterizedTest)\b").search
 # What finds test code in a file of each language. Only asked about files that
 # are not test files, so a pattern may be as plain as the framework's own marker.
 _INLINE_TESTS: dict[str, Callable[[bytes], "re.Match[bytes] | None"]] = {
-    # ``#[cfg(test)]``, optional further attributes, then a module that opens a
+    # ``#[cfg(test)]``, optional comments/attributes, then a module that opens a
     # body. The bare declaration ``#[cfg(test)] mod tests;`` is the intended form.
     ".rs": _pattern(
-        r"#\[cfg\(test\)\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*\{"
+        r"#\[cfg\(test\)\](?:(?:\s|//[^\n]*(?:\n|$)|(?s:/\*.*?\*/))*)"
+        r"(?:#\[[^\]]*\](?:(?:\s|//[^\n]*(?:\n|$)|(?s:/\*.*?\*/))*)*)*"
+        r"(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*\{"
     ).search,
     # Module-level only: a method named ``test_connection`` is production code.
     ".py": _pattern(r"^(?:async[ \t]+)?def test_\w*[ \t]*\(|^class \w+\(.*\bTestCase\b.*\):").search,
@@ -123,21 +169,49 @@ def _git(root: Path | None, *args: str) -> str:
     return result.stdout
 
 
-def _load_config(root: Path) -> dict:
+def _load_config(root: Path, *, staged: bool = False) -> dict:
     path = root / CONFIG_NAME
-    if not path.exists():
-        return {}
     try:
-        config = json.loads(path.read_text(encoding="utf-8"))
+        if staged:
+            tracked = subprocess.run(
+                ["git", "ls-files", "--error-unmatch", "--", CONFIG_NAME],
+                cwd=root,
+                capture_output=True,
+                check=False,
+            )
+            if tracked.returncode != 0:
+                return {}
+            result = subprocess.run(
+                ["git", "show", f":./{CONFIG_NAME}"],
+                cwd=root,
+                capture_output=True,
+                check=False,
+            )
+            if result.returncode != 0:
+                raise CheckError(result.stderr.decode(errors="replace").strip())
+            config = json.loads(result.stdout.decode("utf-8"))
+        else:
+            if not path.exists():
+                return {}
+            config = json.loads(path.read_text(encoding="utf-8"))
+    except CheckError:
+        raise
     except (OSError, ValueError) as exc:
         raise CheckError(f"{CONFIG_NAME} is not readable JSON: {exc}") from exc
     baseline = config.get("baseline", {}) if isinstance(config, dict) else None
     well_formed = (
         isinstance(baseline, dict)
         and isinstance(config.get("exclude", []), list)
+        and all(isinstance(item, str) for item in config.get("exclude", []))
         and isinstance(config.get("test_files", []), list)
+        and all(isinstance(item, str) for item in config.get("test_files", []))
         and isinstance(baseline.get("max-lines", {}), dict)
+        and all(
+            isinstance(path, str) and type(lines) is int and lines > MAX_LINES
+            for path, lines in baseline.get("max-lines", {}).items()
+        )
         and isinstance(baseline.get("inline-tests", []), list)
+        and all(isinstance(path, str) for path in baseline.get("inline-tests", []))
     )
     if not well_formed:
         raise CheckError(
@@ -160,7 +234,7 @@ def _candidates(root: Path, *, staged: bool, exclude: list[str]) -> list[str]:
         if path
         and Path(path).suffix in SOURCE_SUFFIXES
         and not any(fnmatch.fnmatch(path, pattern) for pattern in exclude)
-        and (root / path).is_file()
+        and (staged or (root / path).is_file())
     )
 
 
@@ -174,18 +248,24 @@ def _is_test_file(path: str, declared: list[str]) -> bool:
 
 
 def _scan(
-    root: Path, paths: list[str], test_files: list[str]
+    root: Path, paths: list[str], test_files: list[str], *, staged: bool = False
 ) -> tuple[dict[str, int], dict[str, int]]:
     """Return oversized files with their line count and inline tests with their line.
 
-    ponytail: reads the working tree, not the index, so a partially staged file
-    is judged by its whole content. Read blobs with ``git show :path`` if that
-    ever matters.
+    Hook mode reads the index so it checks exactly what the commit will contain.
     """
     oversized: dict[str, int] = {}
     inline_tests: dict[str, int] = {}
     for path in paths:
-        data = (root / path).read_bytes()
+        if staged:
+            result = subprocess.run(
+                ["git", "show", f":./{path}"], cwd=root, capture_output=True, check=False
+            )
+            if result.returncode != 0:
+                raise CheckError(result.stderr.decode(errors="replace").strip())
+            data = result.stdout
+        else:
+            data = (root / path).read_bytes()
         lines = data.count(b"\n") + (1 if data and not data.endswith(b"\n") else 0)
         if lines > MAX_LINES:
             oversized[path] = lines
@@ -225,6 +305,11 @@ def _findings(
                 f"{path}: max-lines: {lines} lines, baseline allows {allowed}. "
                 "A baselined file may shrink but not grow; move the addition to its own file."
             )
+        elif lines < allowed:
+            findings.append(
+                f"{path}: max-lines: baseline allows {allowed} lines, current size is {lines}. "
+                f"Lower the baseline entry to {lines} before this reduction can pass."
+            )
     for path, line in inline_tests.items():
         if path not in allowed_inline:
             findings.append(
@@ -259,9 +344,11 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         root = Path(_git(None, "rev-parse", "--show-toplevel").strip())
-        config = _load_config(root)
+        config = _load_config(root, staged=args.hook)
         paths = _candidates(root, staged=args.hook, exclude=config.get("exclude", []))
-        oversized, inline_tests = _scan(root, paths, config.get("test_files", []))
+        oversized, inline_tests = _scan(
+            root, paths, config.get("test_files", []), staged=args.hook
+        )
         if args.baseline:
             _write_baseline(root, config, oversized, inline_tests)
             print(

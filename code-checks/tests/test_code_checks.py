@@ -88,6 +88,27 @@ def test_baselined_file_that_grew_fails(repo: Path) -> None:
     assert "legacy.rs: max-lines: 801 lines, baseline allows 800" in result.stdout
 
 
+def test_baselined_reduction_must_be_recorded_before_it_can_grow(repo: Path) -> None:
+    write_lines(repo / "legacy.rs", 650)
+    write_config(repo, {"baseline": {"max-lines": {"legacy.rs": 800}}})
+    git(repo, "add", ".")
+
+    reduced = run_check(repo)
+
+    assert reduced.returncode == 1
+    assert "Lower the baseline entry to 650" in reduced.stdout
+
+    write_config(repo, {"baseline": {"max-lines": {"legacy.rs": 650}}})
+    git(repo, "add", CONFIG)
+    write_lines(repo / "legacy.rs", 700)
+    git(repo, "add", "legacy.rs")
+
+    grown = run_check(repo)
+
+    assert grown.returncode == 1
+    assert "legacy.rs: max-lines: 700 lines, baseline allows 650" in grown.stdout
+
+
 def test_baseline_entry_that_is_no_longer_needed_fails(repo: Path) -> None:
     write_lines(repo / "legacy.rs", 300)
     write_config(repo, {"baseline": {"max-lines": {"legacy.rs": 800, "gone.rs": 900}}})
@@ -122,6 +143,19 @@ def test_rust_test_module_declaration_passes(repo: Path) -> None:
     result = run_check(repo)
 
     assert result.returncode == 0, result.stdout
+
+
+def test_rust_test_module_with_intervening_comments_fails(repo: Path) -> None:
+    (repo / "lib.rs").write_text(
+        "#[cfg(test)]\n// Tests are kept inline.\n/* helper tests */\nmod tests {\n}\n",
+        encoding="utf-8",
+    )
+    git(repo, "add", ".")
+
+    result = run_check(repo)
+
+    assert result.returncode == 1
+    assert "lib.rs:1: inline-tests" in result.stdout
 
 
 def test_baselined_inline_tests_pass(repo: Path) -> None:
@@ -192,11 +226,76 @@ def test_hook_reports_only_staged_files(worktree: Path) -> None:
     assert "old.py" not in result.stdout
 
 
+def test_hook_scans_staged_blob_not_working_tree(repo: Path, worktree: Path) -> None:
+    write_lines(worktree / "big.py", 501)
+    git(worktree, "add", "big.py")
+    write_lines(worktree / "big.py", 500)
+
+    result = run_check(worktree, "--hook")
+
+    assert result.returncode == 1
+    assert "big.py: max-lines: 501 lines" in result.stdout
+
+
+def test_hook_scans_staged_blob_when_working_copy_is_missing(
+    repo: Path, worktree: Path
+) -> None:
+    write_lines(worktree / "big.py", 501)
+    git(worktree, "add", "big.py")
+    (worktree / "big.py").unlink()
+
+    result = run_check(worktree, "--hook")
+
+    assert result.returncode == 1
+    assert "big.py: max-lines: 501 lines" in result.stdout
+
+
+def test_hook_uses_staged_config_not_unstaged_edits(repo: Path, worktree: Path) -> None:
+    write_lines(worktree / "big.py", 501)
+    write_config(worktree, {"exclude": []})
+    git(worktree, "add", ".")
+    write_config(worktree, {"exclude": ["big.py"]})
+
+    result = run_check(worktree, "--hook")
+
+    assert result.returncode == 1
+    assert "big.py: max-lines: 501 lines" in result.stdout
+
+
+def test_hook_ignores_untracked_config(repo: Path, worktree: Path) -> None:
+    write_lines(worktree / "big.py", 501)
+    write_config(worktree, {"exclude": ["big.py"]})
+    git(worktree, "add", "big.py")
+
+    result = run_check(worktree, "--hook")
+
+    assert result.returncode == 1
+    assert "big.py: max-lines: 501 lines" in result.stdout
+
+
 # --- configuration errors --------------------------------------------------
 
 
 def test_unreadable_config_is_an_error_not_a_pass(repo: Path) -> None:
     (repo / CONFIG).write_text("{not json", encoding="utf-8")
+    git(repo, "add", ".")
+
+    result = run_check(repo)
+
+    assert result.returncode == 2
+    assert CONFIG in result.stderr
+
+
+@pytest.mark.parametrize(
+    "baseline",
+    [
+        {"max-lines": {"legacy.py": "800"}},
+        {"max-lines": {"legacy.py": True}},
+        {"inline-tests": [1]},
+    ],
+)
+def test_invalid_baseline_elements_are_checker_errors(repo: Path, baseline: dict) -> None:
+    write_config(repo, {"baseline": baseline})
     git(repo, "add", ".")
 
     result = run_check(repo)
@@ -211,6 +310,10 @@ INLINE_TEST_SAMPLES = {
     "python-function": ("src/billing.py", "def total():\n    return 1\n\ndef test_total():\n    assert total() == 1\n"),
     "python-testcase": ("src/billing.py", "import unittest\n\nclass BillingCase(unittest.TestCase):\n    pass\n"),
     "vitest-in-source": ("src/billing.ts", "export const total = 1\nif (import.meta.vitest) {\n}\n"),
+    "vitest-with-multiline-export": (
+        "src/billing.ts",
+        "test('total', () => {})\n\nexport\n{ total };\n",
+    ),
     "node-test": ("src/billing.ts", "import { test } from 'node:test'\n\nexport const total = 1\n\ntest('is one', () => {})\n"),
     "jest-globals": ("src/billing.tsx", "export function total() { return 1 }\n\ndescribe('total', () => {\n  it('is one', () => {})\n})\n"),
     "deno": ("src/billing.mjs", "export const total = 1\n\nDeno.test(function isOne() {})\n"),
@@ -229,6 +332,7 @@ TEST_FILE_PATHS = {
     "python-function": "tests/test_billing.py",
     "python-testcase": "src/billing_test.py",
     "vitest-in-source": "src/__tests__/billing.ts",
+    "vitest-with-multiline-export": "src/__tests__/billing.ts",
     "node-test": "src/billing.test.ts",
     "jest-globals": "src/__tests__/billing.tsx",
     "deno": "src/billing_test.mjs",
@@ -287,6 +391,23 @@ def test_production_code_that_only_looks_like_a_test_passes(repo: Path) -> None:
     (repo / "latest.go").write_text(
         "package x\n\nfunc TestMode() bool { return false }\n", encoding="utf-8"
     )
+    git(repo, "add", ".")
+
+    result = run_check(repo)
+
+    assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        'export const guide = "import.meta.vitest";\n',
+        "// import.meta.vitest\nexport const guide = 'help';\n",
+        "/* import.meta.vitest */\nexport const guide = 'help';\n",
+    ],
+)
+def test_javascript_marker_in_string_or_comment_is_ignored(repo: Path, content: str) -> None:
+    (repo / "guide.ts").write_text(content, encoding="utf-8")
     git(repo, "add", ".")
 
     result = run_check(repo)

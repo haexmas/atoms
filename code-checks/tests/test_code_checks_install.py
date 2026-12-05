@@ -37,6 +37,18 @@ def test_install_writes_an_executable_pre_commit_hook(repo: Path) -> None:
     assert os.access(hook, os.X_OK)
 
 
+def test_install_writes_hooks_for_relative_hooks_path_in_each_worktree(
+    repo: Path, worktree: Path
+) -> None:
+    git(repo, "config", "core.hooksPath", ".githooks")
+
+    result = run_install(repo)
+
+    assert result.returncode == 0, result.stderr
+    assert (repo / ".githooks" / "pre-commit").exists()
+    assert (worktree / ".githooks" / "pre-commit").exists()
+
+
 def test_install_twice_refreshes_its_own_hook(repo: Path) -> None:
     run_install(repo)
     hook = repo / ".git" / "hooks" / "pre-commit"

@@ -58,10 +58,11 @@ python3 .code-checks/check.py --baseline   # accept today's violations (see belo
 Exit code 0 is clean, 1 means findings, 2 means the check itself could not run
 (no git repository, unreadable `.code-checks.json`).
 
-The `pre-commit` hook is shared by all worktrees of a clone. It does nothing on
-a branch that does not have `.code-checks/check.py` yet, and it skips with a
-warning when `python3` is not on `PATH`. `git commit --no-verify` bypasses it
-once, for example for the adoption commit itself. Add the full run to CI:
+The installer writes the hook to each existing worktree's effective hooks
+directory. Run `spaex install` again after creating another worktree. The hook
+does nothing on a branch that does not have `.code-checks/check.py` yet, and it
+skips with a warning when `python3` is not on `PATH`. `git commit --no-verify`
+bypasses it once, for example for the adoption commit itself. Add the full run to CI:
 the hook is local and can be bypassed, CI cannot.
 
 ## Adopting in a repository that already has violations
@@ -107,9 +108,14 @@ commit SHA of this publisher repository:
 
 ```json
 {
-  "source": "https://github.com/haexmas/atoms",
-  "revision": "<full-40-char-sha>",
-  "molecules": ["com.github.haexmas.atoms.code-checks"]
+  "spaex_version": "4",
+  "compounds": [
+    {
+      "source": "https://github.com/haexmas/atoms",
+      "revision": "<full-40-char-sha>",
+      "molecules": ["com.github.haexmas.atoms.code-checks"]
+    }
+  ]
 }
 ```
 

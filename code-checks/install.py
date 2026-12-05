@@ -27,36 +27,65 @@ exec python3 "$script" --hook
 """
 
 
-def _hooks_dir() -> Path | None:
+def _worktree_roots() -> list[Path]:
+    result = subprocess.run(
+        ["git", "worktree", "list", "--porcelain", "-z"],
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        return []
+    roots = [
+        Path(field.removeprefix(b"worktree ").decode()).resolve()
+        for field in result.stdout.split(b"\0")
+        if field.startswith(b"worktree ")
+    ]
+    return roots
+
+
+def _hooks_dir(root: Path) -> Path | None:
     result = subprocess.run(
         ["git", "rev-parse", "--git-path", "hooks"],
+        cwd=root,
         capture_output=True,
         text=True,
         check=False,
     )
     path = result.stdout.strip()
-    return Path(path).resolve() if result.returncode == 0 and path else None
+    if result.returncode != 0 or not path:
+        return None
+    resolved = Path(path)
+    return (resolved if resolved.is_absolute() else root / resolved).resolve()
 
 
 def install() -> int:
-    hooks_dir = _hooks_dir()
-    if hooks_dir is None:
+    roots = _worktree_roots()
+    if not roots:
         print("code-checks: not inside a git working tree.", file=sys.stderr)
         return 1
-    hook = hooks_dir / "pre-commit"
-    if hook.is_symlink() or (
-        hook.exists() and _SIGNATURE not in hook.read_text(encoding="utf-8", errors="replace")
-    ):
-        print(
-            f"code-checks: '{hook}' already exists from another tool. Leave it and "
-            "call `python3 .code-checks/check.py --hook` from it instead.",
-            file=sys.stderr,
-        )
+    hooks_dirs = {_hooks_dir(root) for root in roots}
+    if None in hooks_dirs:
+        print("code-checks: could not resolve a worktree's hooks directory.", file=sys.stderr)
         return 1
-    hooks_dir.mkdir(parents=True, exist_ok=True)
-    hook.write_text(_HOOK, encoding="utf-8")
-    hook.chmod(hook.stat().st_mode | 0o111)
-    print(f"code-checks: installed pre-commit hook in {hooks_dir}.")
+    for hooks_dir in sorted(hooks_dirs):
+        assert hooks_dir is not None
+        hook = hooks_dir / "pre-commit"
+        if hook.is_symlink() or (
+            hook.exists() and _SIGNATURE not in hook.read_text(encoding="utf-8", errors="replace")
+        ):
+            print(
+                f"code-checks: '{hook}' already exists from another tool. Leave it and "
+                "call `python3 .code-checks/check.py --hook` from it instead.",
+                file=sys.stderr,
+            )
+            return 1
+    for hooks_dir in sorted(hooks_dirs):
+        assert hooks_dir is not None
+        hooks_dir.mkdir(parents=True, exist_ok=True)
+        hook = hooks_dir / "pre-commit"
+        hook.write_text(_HOOK, encoding="utf-8")
+        hook.chmod(hook.stat().st_mode | 0o111)
+        print(f"code-checks: installed pre-commit hook in {hooks_dir}.")
     return 0
 
 
