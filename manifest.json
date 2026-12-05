@@ -5,6 +5,9 @@
     "com.github.haexmas.atoms.speckit": {
       "path": "speckit"
     },
+    "com.github.haexmas.atoms.ui-design": {
+      "path": "ui-design"
+    },
     "com.github.haexmas.atoms.graphify-first-authoring": {
       "path": "graphify-first-authoring"
     },

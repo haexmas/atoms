@@ -1,0 +1,16 @@
+{
+  "spaex_version": "4",
+  "id": "com.github.haexmas.atoms.ui-design",
+  "version": "0.1.0",
+  "priority": 60,
+  "atoms": {
+    "behavior": [
+      "ui-design.md"
+    ]
+  },
+  "install_hook": {
+    "interpreter": "python3",
+    "script": "install.py",
+    "on_failure": "warn"
+  }
+}
