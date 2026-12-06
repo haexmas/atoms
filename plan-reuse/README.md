@@ -1,0 +1,74 @@
+# Reuse before planning
+
+Makes every Spec Kit plan name the existing code a feature reuses, extends or
+adds, before the plan is written. Agents tend to write new code where
+something close already exists; asked one function at a time during
+implementation, the question "is there one already?" is asked dozens of times
+and mostly answered with something new. Here it is asked once per feature,
+before any code exists, and the operator sees the answer.
+
+- Molecule id: `com.github.haexmas.atoms.plan-reuse`
+- Version: `0.1.0`
+- Delivered atoms: none. An `install_hook` adds the Spec Kit extension `reuse`
+  from [`extension/`](extension/).
+- Requires: the [`speckit`](../speckit/) molecule, adopted first.
+
+## What it adds
+
+`/speckit-reuse-plan` runs as a mandatory `before_plan` hook:
+
+1. It lists the named pieces of code the feature needs.
+2. It looks for each in the existing code: in the project's code graph where
+   there is one, by text search otherwise.
+3. It sorts each into **reused as it is**, **extended** (what the existing
+   artifact gains and which callers that touches) or **new** (which
+   candidates were looked at and why none can be extended, and the file it
+   will live in).
+4. It stops for the operator when a candidate is neither clearly the same
+   thing nor clearly something else.
+
+The plan must carry the result as `## Reuse`, and its tasks must make every
+"extended" change before the code that depends on it.
+
+## Relation to other molecules
+
+- [`graphify-first-authoring`](../graphify-first-authoring/) asks the same
+  question while code is being written and supplies the graph this command
+  uses when it is there. The two work together; neither needs the other.
+- [`ui-design`](../ui-design/) does the same for user-interface building
+  blocks against `DESIGN.md`. With both adopted, this command leaves those to
+  it.
+
+`install.py` is the same file as `ui-design/install.py`: an install hook has
+to live inside its molecule, so it exists once per molecule, and a test keeps
+the copies identical.
+
+## Removing
+
+`spaex remove` cannot undo the hook. Run `specify extension remove reuse` to
+take the command and the `before_plan` hook out again.
+
+## Adopting
+
+Add the molecule to a consumer's `.spaex/manifest.json` and pin the full
+commit SHA of this publisher repository:
+
+```json
+{
+  "spaex_version": "4",
+  "compounds": [
+    {
+      "source": "https://github.com/haexmas/atoms",
+      "revision": "<full-40-char-sha>",
+      "molecules": [
+        "com.github.haexmas.atoms.speckit",
+        "com.github.haexmas.atoms.plan-reuse"
+      ]
+    }
+  ]
+}
+```
+
+Then run `spaex install`. When Spec Kit is not initialised yet, the hook
+reports that and the install continues; run `spaex install` once more
+afterwards.

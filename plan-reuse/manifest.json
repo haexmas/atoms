@@ -1,0 +1,12 @@
+{
+  "spaex_version": "4",
+  "id": "com.github.haexmas.atoms.plan-reuse",
+  "version": "0.1.0",
+  "priority": 60,
+  "atoms": {},
+  "install_hook": {
+    "interpreter": "python3",
+    "script": "install.py",
+    "on_failure": "warn"
+  }
+}
