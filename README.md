@@ -206,6 +206,19 @@ devShell package are independent decisions.
 - Kind: exclusive generic atom (`atoms.dev_environment`)
 - Path: [`nix-devshell-base/`](nix-devshell-base/)
 
+## This repository's own harness
+
+The repository adopts its own molecules through spaex
+([`.spaex/manifest.json`](.spaex/manifest.json)): `general-coding`,
+`ponytail`, `coding-guideline-python`, `code-checks`, `repo-safety`,
+`git-workflow` and `spaex-constitution`. The pin is an earlier commit of this
+same repository, so a change to a molecule reaches the work on this repository
+only when the pin is moved, like in any other consumer.
+
+`code-checks` runs as a `pre-commit` hook and in CI
+([`.github/workflows/ci.yml`](.github/workflows/ci.yml)), next to the
+molecules' tests.
+
 ## License
 
 TBD.

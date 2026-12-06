@@ -1,0 +1,8 @@
+{
+  "baseline": {
+    "max-lines": {
+      "graphify-first-authoring/tests/test_install.py": 532
+    },
+    "inline-tests": []
+  }
+}

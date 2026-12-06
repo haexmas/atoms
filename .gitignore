@@ -1,2 +1,6 @@
 __pycache__/
 *.pyc
+
+# spaex working files; the manifest, lock, constitution and decisions are versioned
+.spaex/manifest.json.lock
+.spaex/composer.log
