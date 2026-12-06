@@ -1,0 +1,66 @@
+{
+  "content_hashes": {
+    ".code-checks/check.py": "sha256:b8bc551ee14be2172e0fae203778da9e01835009234e6c6d78689db282f4889a"
+  },
+  "generation_id": "g_20261206T005233Z_e3b0",
+  "molecules": [
+    {
+      "hook_status": "ok",
+      "id": "com.github.haexmas.atoms.code-checks",
+      "paths": [
+        ".code-checks/check.py"
+      ],
+      "revision": "7cbcf0c0c75853372d7f4ee4ea27c76a7c4e3785",
+      "source": "https://github.com/haexmas/atoms"
+    },
+    {
+      "id": "com.github.haexmas.atoms.coding-guideline-python",
+      "paths": [
+        ".spaex/constitution.md"
+      ],
+      "revision": "7cbcf0c0c75853372d7f4ee4ea27c76a7c4e3785",
+      "source": "https://github.com/haexmas/atoms"
+    },
+    {
+      "id": "com.github.haexmas.atoms.general-coding",
+      "paths": [
+        ".spaex/constitution.md"
+      ],
+      "revision": "7cbcf0c0c75853372d7f4ee4ea27c76a7c4e3785",
+      "source": "https://github.com/haexmas/atoms"
+    },
+    {
+      "id": "com.github.haexmas.atoms.git-workflow",
+      "paths": [
+        ".spaex/constitution.md"
+      ],
+      "revision": "7cbcf0c0c75853372d7f4ee4ea27c76a7c4e3785",
+      "source": "https://github.com/haexmas/atoms"
+    },
+    {
+      "id": "com.github.haexmas.atoms.ponytail",
+      "paths": [
+        ".spaex/constitution.md"
+      ],
+      "revision": "7cbcf0c0c75853372d7f4ee4ea27c76a7c4e3785",
+      "source": "https://github.com/haexmas/atoms"
+    },
+    {
+      "id": "com.github.haexmas.atoms.repo-safety",
+      "paths": [
+        ".spaex/constitution.md"
+      ],
+      "revision": "7cbcf0c0c75853372d7f4ee4ea27c76a7c4e3785",
+      "source": "https://github.com/haexmas/atoms"
+    },
+    {
+      "id": "com.github.haexmas.atoms.spaex-constitution",
+      "paths": [
+        ".spaex/constitution.md"
+      ],
+      "revision": "7cbcf0c0c75853372d7f4ee4ea27c76a7c4e3785",
+      "source": "https://github.com/haexmas/atoms"
+    }
+  ],
+  "spaex_version": "4"
+}
