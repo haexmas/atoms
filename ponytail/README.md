@@ -4,7 +4,7 @@ Portable spaex behavior atom derived from
 [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail).
 
 - Atom id: `com.github.haexmas.atoms.ponytail`
-- Version: `4.9.3`
+- Version: `4.10.0`
 - Upstream revision: `356918eba965ee1eac64bd3a7f0dd02108350de5`
 - Delivered atom: `ponytail.md` under `atoms.behavior`
 
@@ -38,3 +38,9 @@ Then run `spaex install`.
 
 The behavior text is adapted from the upstream `AGENTS.md` at the revision
 listed above. Ponytail is MIT-licensed upstream.
+
+One upstream rule is left out on purpose since 4.10.0: marking a deliberate
+simplification with a `ponytail:` comment that names its ceiling and upgrade
+path. It left comments that name this molecule throughout the consumers'
+code. A simplification worth a note gets an ordinary comment under the
+project's own rules for comments.
