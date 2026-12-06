@@ -38,7 +38,7 @@ def test_manifest_declares_expected_identity() -> None:
         "script": "install.py",
         "on_failure": "warn",
     }
-    assert manifest["version"] == "1.6.3"
+    assert manifest["version"] == "1.7.0"
     publisher = _load_json(_PUBLISHER_MANIFEST)
     publisher_entry = publisher["molecules"][manifest["id"]]
     assert publisher_entry["path"] == "graphify-first-authoring"
@@ -69,6 +69,7 @@ def test_behavior_fragment_has_required_header() -> None:
     context_map = (_MOLECULE_MANIFEST.parent / "context-map.md").read_text(
         encoding="utf-8"
     )
-    assert "For any question about the codebase" in context_map
+    assert "It\nanswers **structural questions** and does not answer **literal questions**" in context_map
+    assert "For a literal question, the agent SHOULD search the text directly" in context_map
     assert "before a raw `grep`/`rg` search" in context_map
     assert "local one-file edit at a symbol whose location" in context_map
