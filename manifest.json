@@ -20,6 +20,15 @@
     "com.github.haexmas.atoms.spaex-constitution": {
       "path": "spaex-constitution"
     },
+    "com.github.haexmas.atoms.repo-safety": {
+      "path": "repo-safety"
+    },
+    "com.github.haexmas.atoms.git-workflow": {
+      "path": "git-workflow"
+    },
+    "com.github.haexmas.atoms.harness-governance": {
+      "path": "harness-governance"
+    },
     "com.github.haexmas.atoms.ponytail": {
       "path": "ponytail"
     },

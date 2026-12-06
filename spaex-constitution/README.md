@@ -1,26 +1,46 @@
 # `spaex-constitution`
 
-The distributable form of spaex's own constitution. This directory
-carries ONLY the Spec 023 behavior fragments (`fragments/*.md`, declared
-in `manifest.json`'s `atoms.behavior`), one file per directive.
+The part of spaex's constitution that governs the spaex project itself: how
+the constitution is amended and versioned, how spaex identifies a project, and
+in which order its features are built. Only the spaex repository and this
+publisher repository have a reason to adopt it.
 
-The authoritative, human-readable text lives in the spaex repo itself, at
-`.specify/memory/constitution.md` — that is where spaex's own speckit
-tooling (`/speckit-plan`, `/speckit-constitution`, etc.) reads it from
-directly, independent of the atom/molecule system. This molecule does not
-keep a second copy of that document: a standalone `constitution.md` here
-would duplicate it with no reader (nothing in the delivery pipeline
-references it; `manifest.json` only declares `fragments/`), and every
-duplicate is a place content can drift out of sync.
+- Molecule id: `com.github.haexmas.atoms.spaex-constitution`
+- Version: `4.0.0`
+- Delivered atoms: five fragments under `atoms.behavior`.
 
-Any spaex-family consumer's `spaex install` materializes these fragments
-and composes them into its own `.spaex.md` — that composed file, not a
-static document in this repo, is the fragment-derived human-readable view.
+| Fragment | Rule |
+| -------- | ---- |
+| `amendment-procedure-requires-single-commit` | An amendment updates the text and its version in one commit. |
+| `amendment-mirrors-fragment-in-same-commit` | An amended principle and its fragment change together. |
+| `version-bump-rules-follow-semver` | An amendment's version bump follows semantic versioning. |
+| `device-independent-project-identity` | A project is identified by its remote URL or an id file, never by a path. |
+| `phasing-discipline` | A feature is not built before its phase's prerequisites are in daily use. |
 
-Amending a principle in the spaex repo's `constitution.md` MUST update the
-corresponding fragment file here in the same logical change (see that
-document's own Governance section and this repo's
-`amendment-mirrors-fragment-in-same-commit` fragment). See ADR 0014/0015/0016
-in the spaex repo for this molecule's full history: the original split
-into fragments while still self-published, post-merge fidelity fixes, and
-the relocation here.
+## What moved out in 4.0.0
+
+Until 3.0.0 this molecule also carried twelve rules that are not about the
+spaex project, so every repository that wanted "no secrets in git" also got
+spaex's amendment procedure. They now live in three molecules, with their
+text unchanged:
+
+| Molecule | For | Fragments |
+| -------- | --- | --------- |
+| [`repo-safety`](../repo-safety/) | any repository | `no-secrets-in-git`, `no-local-absolute-paths`, `no-concealment-in-agent-output` |
+| [`git-workflow`](../git-workflow/) | a repository with typed commits and unsquashed pull requests | `conventional-commit-messages`, `pr-required-for-main`, `merge-strategy-no-squash` |
+| [`harness-governance`](../harness-governance/) | a repository that uses spaex and Spec Kit | `cross-repo-refs-pin-immutable-revisions`, `external-sources-opt-in-per-project`, `self-modifying-instructions-review-gated`, `speckit-workflow-adherence`, `constitution-supersedes-spec-preferences`, `constitution-enforcement-tooling` |
+
+**Migrating a consumer.** A repository that pinned 3.0.0 keeps all seventeen
+rules until it moves its pin. When it does, it adopts the molecules above
+that fit it and, unless it is the spaex repository, drops this one. A
+repository that only moves the pin silently loses twelve rules.
+
+In the composed constitution a moved rule changes its source label, for
+example from `…spaex-constitution/no-secrets-in-git` to
+`…repo-safety/no-secrets-in-git`.
+
+## Amending
+
+A rule in any of the four molecules is amended in its fragment file, together
+with the molecule's version, in one commit. See ADR 0014, 0015 and 0016 in the
+spaex repository for how the fragments came to live here.

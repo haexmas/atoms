@@ -1,0 +1,13 @@
+{
+  "atoms": {
+    "behavior": [
+      "fragments/no-secrets-in-git.md",
+      "fragments/no-local-absolute-paths.md",
+      "fragments/no-concealment-in-agent-output.md"
+    ]
+  },
+  "id": "com.github.haexmas.atoms.repo-safety",
+  "priority": 10,
+  "spaex_version": "4",
+  "version": "1.0.0"
+}

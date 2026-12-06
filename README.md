@@ -89,21 +89,25 @@ graph where there is one and text search otherwise.
 - Kind: Spec Kit extension (install hook only, no delivered atoms)
 - Path: [`plan-reuse/`](plan-reuse/)
 
-### `spaex-constitution`
+### Constitution rules
 
-The spaex project's own constitution: the authoritative `constitution.md`
-text plus a Spec 023 behavior fragment per directive, relocated here from
-the spaex repo's former self-published molecule.
+The rules that began as spaex's own constitution, in four molecules by whom
+they concern. Each is a set of `atoms.behavior` fragments, one file per rule.
 
-- Atom id: `com.github.haexmas.atoms.spaex-constitution`
-- Kind: constitution fragments (v4 `atoms.behavior`, one file per directive)
-- Path: [`spaex-constitution/`](spaex-constitution/)
-
-**Adopting**
-
-Add the atom to the consumer's `.spaex.json` and run `spaex install`.
-See [`spaex-constitution/README.md`](spaex-constitution/README.md) for
-this molecule's history and governance notes.
+- [`com.github.haexmas.atoms.repo-safety`](repo-safety/) — for any repository:
+  no secrets in git, no machine-specific paths, no agent output that tells a
+  reader to hide something from the operator.
+- [`com.github.haexmas.atoms.git-workflow`](git-workflow/) — for a repository
+  whose history feeds changelog tooling: Conventional Commits, pull requests
+  for everything on `main`, no squash merges.
+- [`com.github.haexmas.atoms.harness-governance`](harness-governance/) — for a
+  repository that uses spaex and Spec Kit: pinned external references, opt-in
+  per project, reviewed changes to what agents read, the declared Spec Kit
+  workflow, and the constitution's precedence over specifications.
+- [`com.github.haexmas.atoms.spaex-constitution`](spaex-constitution/) — for
+  the spaex project itself: amendment procedure, versioning, project identity
+  and phasing. Since 4.0.0 it carries only these; see its README for what
+  moved where and how a consumer migrates.
 
 ### `ponytail`
 

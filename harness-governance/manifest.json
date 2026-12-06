@@ -1,0 +1,16 @@
+{
+  "atoms": {
+    "behavior": [
+      "fragments/cross-repo-refs-pin-immutable-revisions.md",
+      "fragments/external-sources-opt-in-per-project.md",
+      "fragments/self-modifying-instructions-review-gated.md",
+      "fragments/speckit-workflow-adherence.md",
+      "fragments/constitution-supersedes-spec-preferences.md",
+      "fragments/constitution-enforcement-tooling.md"
+    ]
+  },
+  "id": "com.github.haexmas.atoms.harness-governance",
+  "priority": 10,
+  "spaex_version": "4",
+  "version": "1.0.0"
+}
