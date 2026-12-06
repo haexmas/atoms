@@ -1,0 +1,13 @@
+{
+  "atoms": {
+    "behavior": [
+      "fragments/conventional-commit-messages.md",
+      "fragments/pr-required-for-main.md",
+      "fragments/merge-strategy-no-squash.md"
+    ]
+  },
+  "id": "com.github.haexmas.atoms.git-workflow",
+  "priority": 10,
+  "spaex_version": "4",
+  "version": "1.0.0"
+}
