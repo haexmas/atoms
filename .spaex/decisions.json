@@ -1,9 +1,26 @@
 {
-  "schema_version": 1,
-  "checked": {
-    "source_hash": "603a8dcf8f90f8a2b3026b2ce5b8c85b66e31ac01cba30597878b9b0b475923d",
-    "prompt_hash": "aad1b9eb44b8d38d2bb92a30d9806c85710edad91159543012d0d3a0c686372a"
+  "schema_version": 2,
+  "analysis": {
+    "prompt_hash": "aad1b9eb44b8d38d2bb92a30d9806c85710edad91159543012d0d3a0c686372a",
+    "fragments": {
+      "com.github.haexmas.atoms.coding-guideline-python/python": "b9f74250e684754fa371095fd0d8f47ae7896e9db2f83a605e215eb593ece2b1",
+      "com.github.haexmas.atoms.coding-guideline-python/python-testing": "0f62b93adadacac1d438e2018e46def8acab4a55b466e7d8679d87fdbffc6e99",
+      "com.github.haexmas.atoms.general-coding/general-coding": "84bdc8a6fc61e65cba0de9b8fd1ae5a9fbdb43cf18dde2ffee7e24381fc6b9e2",
+      "com.github.haexmas.atoms.git-workflow/conventional-commit-messages": "1a7806e6df198e2fcb750341b41013e6d8fc31c6f4850b3def1f71dac737efc2",
+      "com.github.haexmas.atoms.git-workflow/merge-strategy-no-squash": "b8255b2882a63f58218ec02837a769e93d8bab805f558c277d1167076162498d",
+      "com.github.haexmas.atoms.git-workflow/pr-required-for-main": "578cd17e27834208202bddf5158a3d10f9e2f872d3cc206fdd85d731854dd46a",
+      "com.github.haexmas.atoms.ponytail/ponytail": "141aff8ea5c515e4ddd5f9b80cc5fd6d4c90dbb5e40229a20e6a06ad796281ad",
+      "com.github.haexmas.atoms.repo-safety/no-concealment-in-agent-output": "87409e67d8cdc4f50dab8d90df8e983a8f5a7cfe4ec0a9fbdd9d98c2d4e18d76",
+      "com.github.haexmas.atoms.repo-safety/no-local-absolute-paths": "ce3ab6c8137777a3700c39bf37e10b77d10253deba8d22bdcd60d7450d3ab00c",
+      "com.github.haexmas.atoms.repo-safety/no-secrets-in-git": "243bf4ce588529657c693eba43bc26a7741eae2df2154949d51000255da5180b",
+      "com.github.haexmas.atoms.spaex-constitution/amendment-mirrors-fragment-in-same-commit": "57cc6569cfca18d43c4fbe7c97524085625d37a3f02de049d3a6e763f79b21c5",
+      "com.github.haexmas.atoms.spaex-constitution/amendment-procedure-requires-single-commit": "3ba58af8e79c075b7ee10fd03c0077d261f38981d7aa9449592b3382bbaf7cb3",
+      "com.github.haexmas.atoms.spaex-constitution/device-independent-project-identity": "d07aa4bec2131f2782922f4ac5433009355c226b486cf1cdf044fac3909fca6d",
+      "com.github.haexmas.atoms.spaex-constitution/phasing-discipline": "b9c2e35cd6fd9cb5692b4edf91aa3865d78c83a04d27ebf998e24729a6e18971",
+      "com.github.haexmas.atoms.spaex-constitution/version-bump-rules-follow-semver": "34bc8e69c3839756c503053f6ac39d3adb427937bc7eadb628c16f87a273e594"
+    }
   },
+  "open": [],
   "decisions": {
     "1864129a77cdc6a3b95f9fa70bb0ec59cbd977b7a8d19d5e0b44a0a986c9c232": {
       "kind": "duplicate",
