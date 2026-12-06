@@ -77,6 +77,18 @@ interface does not adopt it.
 - Kind: behavior fragment (`atoms.behavior`) + Spec Kit extension
 - Path: [`ui-design/`](ui-design/)
 
+### `plan-reuse`
+
+Makes every Spec Kit plan name the existing code a feature reuses, extends or
+adds, before the plan is written: a mandatory `before_plan` hook sorts each
+piece of code the feature needs into "reused as it is", "extended" or "new",
+and the plan carries the result as `## Reuse`. It uses the project's code
+graph where there is one and text search otherwise.
+
+- Atom id: `com.github.haexmas.atoms.plan-reuse`
+- Kind: Spec Kit extension (install hook only, no delivered atoms)
+- Path: [`plan-reuse/`](plan-reuse/)
+
 ### `spaex-constitution`
 
 The spaex project's own constitution: the authoritative `constitution.md`

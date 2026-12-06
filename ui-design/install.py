@@ -1,10 +1,15 @@
-"""Install hook of the ui-design molecule: adds its Spec Kit extension.
+"""Install hook of a molecule that ships a Spec Kit extension in ``extension/``.
 
 spaex runs this from the consumer repository root on every ``spaex install``.
 It hands ``extension/`` to the Spec Kit CLI, which copies it to
-``.specify/extensions/design/``, registers its commands for the project's
-agents and enters its ``before_plan`` hook. Nothing happens when the registry
-already lists this version, so a repeated install leaves the tree untouched.
+``.specify/extensions/<id>/``, registers its commands for the project's agents
+and enters its hooks. Nothing happens when the registry already lists this
+version, so a repeated install leaves the tree untouched.
+
+The file is identical in every molecule that ships an extension: an install
+hook has to live inside its molecule, so it cannot be shared. It takes the
+extension's id and version from ``extension.yml`` and its name in messages
+from the molecule's directory.
 """
 
 from __future__ import annotations
@@ -16,8 +21,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-_EXTENSION_DIR = Path(__file__).resolve().parent / "extension"
-_EXTENSION_ID = "design"
+_MOLECULE_DIR = Path(__file__).resolve().parent
+_EXTENSION_DIR = _MOLECULE_DIR / "extension"
+_MOLECULE = _MOLECULE_DIR.name
 _SPECIFY_DIR = Path(".specify")
 
 
@@ -29,15 +35,15 @@ def _load_json(path: Path) -> dict:
     return data if isinstance(data, dict) else {}
 
 
-def _extension_version() -> str:
+def _extension_field(name: str) -> str:
     manifest = (_EXTENSION_DIR / "extension.yml").read_text(encoding="utf-8")
     # The indented one: ``schema_version`` sits at column 0.
-    return re.search(r'^\s+version:\s*"([^"]+)"', manifest, re.MULTILINE).group(1)
+    return re.search(rf'^\s+{name}:\s*"?([^"\s]+)"?', manifest, re.MULTILINE).group(1)
 
 
-def _installed_version() -> str | None:
+def _installed_version(extension_id: str) -> str | None:
     registry = _load_json(_SPECIFY_DIR / "extensions" / ".registry")
-    return registry.get("extensions", {}).get(_EXTENSION_ID, {}).get("version")
+    return registry.get("extensions", {}).get(extension_id, {}).get("version")
 
 
 def _specify_cli() -> list[str] | None:
@@ -53,19 +59,20 @@ def _specify_cli() -> list[str] | None:
 def install() -> int:
     if not _SPECIFY_DIR.is_dir():
         print(
-            "ui-design: no .specify directory here. Adopt the speckit molecule, "
+            f"{_MOLECULE}: no .specify directory here. Adopt the speckit molecule, "
             "then run `spaex install` again.",
             file=sys.stderr,
         )
         return 1
-    version = _extension_version()
-    if _installed_version() == version:
-        print(f"ui-design: Spec Kit extension '{_EXTENSION_ID}' {version} is installed.")
+    extension_id = _extension_field("id")
+    version = _extension_field("version")
+    if _installed_version(extension_id) == version:
+        print(f"{_MOLECULE}: Spec Kit extension '{extension_id}' {version} is installed.")
         return 0
     cli = _specify_cli()
     if cli is None:
         print(
-            "ui-design: neither `uv` nor `specify` is on PATH, so the Spec Kit "
+            f"{_MOLECULE}: neither `uv` nor `specify` is on PATH, so the Spec Kit "
             "extension could not be added.",
             file=sys.stderr,
         )
@@ -75,7 +82,7 @@ def install() -> int:
     )
     if added.returncode != 0:
         print(
-            f"ui-design: `specify extension add` failed (exit {added.returncode}).",
+            f"{_MOLECULE}: `specify extension add` failed (exit {added.returncode}).",
             file=sys.stderr,
         )
         return 1

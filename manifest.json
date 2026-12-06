@@ -8,6 +8,9 @@
     "com.github.haexmas.atoms.ui-design": {
       "path": "ui-design"
     },
+    "com.github.haexmas.atoms.plan-reuse": {
+      "path": "plan-reuse"
+    },
     "com.github.haexmas.atoms.graphify-first-authoring": {
       "path": "graphify-first-authoring"
     },
