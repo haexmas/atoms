@@ -1,21 +1,23 @@
 # Git workflow
 
-Three rules for a repository whose history feeds changelog and version
-tooling: typed commit messages, pull requests for everything on `main`, and
-no squash merges.
+Rules for a repository whose history feeds changelog and version tooling:
+typed commit messages, pull requests for everything on `main`, and no squash
+merges. A fourth rule keeps an agent moving when several GitHub accounts are
+logged in and the active one lacks the permission.
 
 - Molecule id: `com.github.haexmas.atoms.git-workflow`
-- Version: `1.0.0`
-- Delivered atoms: three fragments under `atoms.behavior`.
+- Version: `1.1.0`
+- Delivered atoms: four fragments under `atoms.behavior`.
 
 | Fragment | Rule |
 | -------- | ---- |
 | `conventional-commit-messages` | Every commit message follows Conventional Commits v1.0.0. |
 | `pr-required-for-main` | All work lands on `main` through a pull request. |
 | `merge-strategy-no-squash` | A pull request is merged by rebase or merge commit, never squashed. |
+| `switch-github-account-on-permission-failure` | On a permission failure the agent switches to another logged-in GitHub account by itself, preferring a per-command token. |
 
 This is a workflow choice, not a safety rule: a team that squashes its pull
-requests does not adopt this molecule. The fragments came out of
+requests does not adopt this molecule. The first three fragments came out of
 [`spaex-constitution`](../spaex-constitution/) with their text unchanged.
 
 ## Adopting
