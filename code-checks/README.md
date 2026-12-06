@@ -5,7 +5,7 @@ instead of prose an agent has to remember. A failing check reaches the agent
 inside its own loop, at the commit it is about to make.
 
 - Molecule id: `com.github.haexmas.atoms.code-checks`
-- Version: `0.1.0`
+- Version: `0.1.1`
 - Delivered atoms: `.code-checks/check.py` (exclusive atom, standard-library
   Python 3) and an `install_hook` that writes Git's `pre-commit` hook.
 

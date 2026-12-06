@@ -40,7 +40,8 @@ def _worktree_roots() -> list[Path]:
         for field in result.stdout.split(b"\0")
         if field.startswith(b"worktree ")
     ]
-    return roots
+    # Git keeps listing a worktree whose directory was deleted until it is pruned.
+    return [root for root in roots if root.is_dir()]
 
 
 def _hooks_dir(root: Path) -> Path | None:

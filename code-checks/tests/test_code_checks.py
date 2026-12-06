@@ -226,6 +226,39 @@ def test_hook_reports_only_staged_files(worktree: Path) -> None:
     assert "old.py" not in result.stdout
 
 
+def test_rust_attributes_and_comments_before_another_item_are_scanned_in_linear_time(
+    repo: Path,
+) -> None:
+    """Comment lines between a test attribute and an item that is no test module
+    once made the pattern try every way of grouping them."""
+    (repo / "lib.rs").write_text(
+        "#[cfg(test)]\n#[allow(dead_code)]\n"
+        + "    // see https://example.invalid/why // and more\n" * 40
+        + "    /* one */ /* two */\n" * 10
+        + "    pub(crate) fn helper() {}\n",
+        encoding="utf-8",
+    )
+    git(repo, "add", ".")
+
+    result = run_check(repo)
+
+    assert result.returncode == 0, result.stdout
+
+
+def test_rust_test_module_after_attributes_and_mixed_comments_fails(repo: Path) -> None:
+    (repo / "lib.rs").write_text(
+        "#[cfg(test)]\n// see https://example.invalid // more\n#[allow(unused)]\n"
+        "/* one */ /* two */\nmod tests {\n}\n",
+        encoding="utf-8",
+    )
+    git(repo, "add", ".")
+
+    result = run_check(repo)
+
+    assert result.returncode == 1
+    assert "lib.rs:1: inline-tests" in result.stdout
+
+
 def test_hook_scans_staged_blob_not_working_tree(repo: Path, worktree: Path) -> None:
     write_lines(worktree / "big.py", 501)
     git(worktree, "add", "big.py")

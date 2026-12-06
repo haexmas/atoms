@@ -40,6 +40,7 @@ def run_check(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
         capture_output=True,
         text=True,
         check=False,
+        timeout=20,  # a check that hangs must fail the test, not stall the suite
     )
 
 

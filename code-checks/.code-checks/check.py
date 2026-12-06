@@ -130,14 +130,19 @@ _C_TESTS = _pattern(
     r"BOOST_AUTO_TEST_CASE|BOOST_FIXTURE_TEST_CASE)[ \t]*\("
 ).search
 _JVM_TESTS = _pattern(r"^[ \t]*@(?:Test|ParameterizedTest)\b").search
+# Whitespace and comments between Rust attributes and the item they belong to.
+# Every alternative can match a given stretch of text in exactly one way (a line
+# comment runs to the end of its line, a block comment to its first ``*/``), and
+# the repetition is not nested. Either kind of ambiguity makes the search try
+# every grouping of a few comment lines, which takes minutes instead of microseconds.
+_RUST_GAP = r"(?:\s|//[^\n]*(?![^\n])|/\*(?:[^*]|\*(?!/))*\*/)*"
 # What finds test code in a file of each language. Only asked about files that
 # are not test files, so a pattern may be as plain as the framework's own marker.
 _INLINE_TESTS: dict[str, Callable[[bytes], "re.Match[bytes] | None"]] = {
     # ``#[cfg(test)]``, optional comments/attributes, then a module that opens a
     # body. The bare declaration ``#[cfg(test)] mod tests;`` is the intended form.
     ".rs": _pattern(
-        r"#\[cfg\(test\)\](?:(?:\s|//[^\n]*(?:\n|$)|(?s:/\*.*?\*/))*)"
-        r"(?:#\[[^\]]*\](?:(?:\s|//[^\n]*(?:\n|$)|(?s:/\*.*?\*/))*)*)*"
+        rf"#\[cfg\(test\)\]{_RUST_GAP}(?:#\[[^\]]*\]{_RUST_GAP})*"
         r"(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*\{"
     ).search,
     # Module-level only: a method named ``test_connection`` is production code.

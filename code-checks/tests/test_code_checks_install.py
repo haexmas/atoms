@@ -49,6 +49,17 @@ def test_install_writes_hooks_for_relative_hooks_path_in_each_worktree(
     assert (worktree / ".githooks" / "pre-commit").exists()
 
 
+def test_install_skips_a_worktree_whose_directory_was_deleted(
+    repo: Path, worktree: Path
+) -> None:
+    shutil.rmtree(worktree)
+
+    result = run_install(repo)
+
+    assert result.returncode == 0, result.stderr
+    assert os.access(repo / ".git" / "hooks" / "pre-commit", os.X_OK)
+
+
 def test_install_twice_refreshes_its_own_hook(repo: Path) -> None:
     run_install(repo)
     hook = repo / ".git" / "hooks" / "pre-commit"
