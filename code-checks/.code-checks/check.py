@@ -65,7 +65,7 @@ _TEST_FILE_NAME = re.compile(
 
 # An agent's name or address, as agents and their hosts write it into trailers.
 _AGENT = (
-    r"(?:claude|anthropic|openai|chatgpt|codex|copilot|cursor[ -]?agent|gemini|devin"
+    r"(?:claude|anthropic|openai|chatgpt|codex|copilot|cursor(?:[ -]?agent)?|gemini|devin"
     r"|aider|codeium|windsurf|tabnine|junie)\b"
 )
 _AGENT_ATTRIBUTION = re.compile(
