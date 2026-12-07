@@ -1,13 +1,14 @@
 # Code checks
 
-Three rules from [`general-coding`](../general-coding/) as a check that fails,
+Four rules from [`general-coding`](../general-coding/) as a check that fails,
 instead of prose an agent has to remember. A failing check reaches the agent
 inside its own loop, at the commit it is about to make.
 
 - Molecule id: `com.github.haexmas.atoms.code-checks`
-- Version: `0.1.2`
+- Version: `0.2.0`
 - Delivered atoms: `.code-checks/check.py` (exclusive atom, standard-library
-  Python 3) and an `install_hook` that writes Git's `pre-commit` hook.
+  Python 3) and an `install_hook` that writes Git's `pre-commit` and
+  `commit-msg` hooks.
 
 ## Rules
 
@@ -16,6 +17,7 @@ inside its own loop, at the commit it is about to make.
 | `max-lines`    | a tracked, hand-maintained source file has more than 500 lines                                  |
 | `inline-tests` | a production file contains test code (see the table below)                                      |
 | `worktree`     | a commit is made in the primary checkout instead of a linked worktree (`pre-commit` only)       |
+| `agent-attribution` | a commit message names an agent as co-author or says an agent generated it (`commit-msg` only) |
 
 `max-lines` looks at code files by extension (`.rs`, `.py`, `.go`, `.ts`,
 `.vue`, `.css`, `.html`, …; see `SOURCE_SUFFIXES` in the script), test files
@@ -49,12 +51,21 @@ with the same calls) but by what the module is: one that defines tests and
 exports nothing is a test file, whatever its name; one that defines tests and
 also exports something is production code with tests in it.
 
+`agent-attribution` enforces `general-coding`'s rule that agents leave no
+reference to themselves. It reads the commit message above the `git commit -v`
+scissors line and rejects a `Co-authored-by` trailer that names an agent
+(Claude, Copilot, Codex, Gemini, Cursor, Devin, Aider, …) and a "generated
+with/by" line that names one. A human co-author passes. Pull request
+descriptions and messages written on GitHub's web interface never reach a
+local hook.
+
 ## Running it
 
 ```text
 python3 .code-checks/check.py              # every tracked file; use this in CI
 python3 .code-checks/check.py --hook       # staged files plus `worktree`; what pre-commit runs
 python3 .code-checks/check.py --baseline   # accept today's violations (see below)
+python3 .code-checks/check.py --commit-msg FILE   # the message; what commit-msg runs
 ```
 
 Exit code 0 is clean, 1 means findings, 2 means the check itself could not run
