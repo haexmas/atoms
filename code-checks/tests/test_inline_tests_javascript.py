@@ -40,6 +40,11 @@ def test_javascript_marker_in_string_or_comment_is_ignored(repo: Path, content: 
         "test('quoted', () => {})\n",
         "export const tick = (t: string) => /'/.test(t) && /[/'`]/.test(t)\n\n"
         "test('tick', () => {})\n",
+        # A regex can start a control-statement body after its closing parenthesis.
+        'export const check = (value: string) => {\n  if (value) /"([^"]+)"/.test(value)\n}\n\n'
+        "test('after if', () => {})\n",
+        'export const check = (value: string) => {\n  if (value.trim()) /"([^"]+)"/.test(value)\n}\n\n'
+        "test('after nested if', () => {})\n",
         # A division is not a regex literal.
         "export const half = (a: number, b: number) => a / b / 2\n\ntest('half', () => {})\n",
     ],
