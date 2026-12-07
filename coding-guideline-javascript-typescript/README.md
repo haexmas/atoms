@@ -23,7 +23,7 @@ v0.4.0) so its scope is unambiguous alongside `nix-nodejs`.
 
 ## Adopting
 
-Add the molecule to a consumer's `.spaex.json` and pin the full commit SHA of
+Add the molecule to a consumer's `.spaex/manifest.json` and pin the full commit SHA of
 this publisher repository:
 
 ```json
