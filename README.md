@@ -37,7 +37,7 @@ unavailable, agents fall back to a scoped `rg` search.
 
 **Adopting**
 
-Add the atom to the consumer's `.spaex.json` and run `spaex install`.
+Add the atom to the consumer's `.spaex/manifest.json` and run `spaex install`.
 See [`graphify-first-authoring/README.md`](graphify-first-authoring/README.md)
 and [`graphify-first-authoring/specs/quickstart.md`](graphify-first-authoring/specs/quickstart.md)
 for the full adoption walkthrough. Publisher-side history and design

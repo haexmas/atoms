@@ -5,7 +5,7 @@ features with Spec Kit: how external content gets in, who may change what
 agents read, and how the constitution relates to specifications.
 
 - Molecule id: `com.github.haexmas.atoms.harness-governance`
-- Version: `1.0.1`
+- Version: `1.0.2`
 - Delivered atoms: six fragments under `atoms.behavior`.
 
 | Fragment | Rule |
@@ -18,9 +18,10 @@ agents read, and how the constitution relates to specifications.
 | `constitution-enforcement-tooling` | `/speckit-analyze` checks against the constitution; future CI checks committed files. |
 
 The fragments came out of [`spaex-constitution`](../spaex-constitution/) with
-their text unchanged. Some of that text still names files and commands of
-earlier spaex versions (`.spaex.json`, `spaex migrate`); correcting it is an
-amendment of its own and not part of the split.
+their text unchanged. Since 1.0.2 they name the files and commands of the
+current spaex (`.spaex/manifest.json`, `spaex migrate decisions`) instead of
+those of earlier versions, and `external-sources-opt-in-per-project` points to
+`self-modifying-instructions-review-gated` instead of a numbered principle.
 
 Since 1.0.1, `constitution-enforcement-tooling` no longer requires
 `/speckit-plan` to check plans against the constitution:
