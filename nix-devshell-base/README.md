@@ -4,7 +4,7 @@ Delivers a reproducible `nix develop`/`direnv` devShell to the consumer
 repo root: `flake.nix` and `.envrc`.
 
 - Atom id: `com.github.haexmas.atoms.nix-devshell-base`
-- Version: `0.10.0`
+- Version: `0.11.0`
 - Delivered atoms: `flake.nix`, `.envrc` under `atoms.dev_environment` —
   an *exclusive* generic atom category (spaex Spec 027): materialized
   verbatim at the consumer repo root, owned by this one molecule, and
@@ -45,6 +45,12 @@ particular package contributor's. The shell skips generated packages that
 nixpkgs marks unavailable for the current host. With nix-direnv, the
 `.envrc` watches the generated list and optional `.devshell/` inputs so
 changes invalidate the cached environment.
+
+Since 0.11.0 the `.envrc` ends with `source_env_if_exists .envrc.local`,
+so a developer keeps machine-local direnv settings in an untracked
+`.envrc.local` instead of editing the delivered `.envrc`, which the next
+`spaex install` overwrites. Consumers should list `.envrc.local` in their
+`.gitignore`.
 
 ### Dotted package names (v0.5.0+)
 
