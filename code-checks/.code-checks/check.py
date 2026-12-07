@@ -133,13 +133,47 @@ _JS_EXPORT = _pattern(
 )
 
 
+# A `/` after one of these characters or words opens a regex literal; after a name,
+# number, `)` or `]` it divides.
+_JS_REGEX_AFTER = re.compile(
+    rb"(?:^|[(,=:\[!&|?{};+\-*%<>~^]|(?:^|[^\w$])(?:return|typeof|instanceof|in|of|new|delete"
+    rb"|void|throw|case|do|else|yield|await))$"
+)
+
+
+def _js_regex_end(data: bytes, index: int) -> int | None:
+    """End of the regex literal opened by the `/` at ``index``; None if it is no literal.
+
+    It ends at the first unescaped `/` outside a character class, on the same line.
+    """
+    if data[index + 1:index + 2] in (b"/", b"*") or not _JS_REGEX_AFTER.search(
+        data[max(0, index - 12):index].rstrip()
+    ):
+        return None
+    in_class, position = False, index + 1
+    while position < len(data) and data[position] not in b"\r\n":
+        current = data[position]
+        if current == ord("\\"):
+            position += 1
+        elif current in b"[]":
+            in_class = current == ord("[")
+        elif current == ord("/") and not in_class:
+            return position + 1
+        position += 1
+    return None
+
+
 def _mask_js_literals_and_comments(data: bytes) -> bytes:
-    """Blank JS strings and comments so marker matching only sees code."""
+    """Blank JS strings, regex literals and comments so marker matching only sees code."""
     masked = bytearray(data)
     index = 0
     while index < len(data):
         current = data[index]
-        if current in (ord("'"), ord('"'), ord("`")):
+        regex_end = _js_regex_end(data, index) if current == ord("/") else None
+        if regex_end is not None:
+            start = index
+            index = end = regex_end
+        elif current in (ord("'"), ord('"'), ord("`")):
             quote = current
             start = index
             index += 1
@@ -165,7 +199,7 @@ def _mask_js_literals_and_comments(data: bytes) -> bytes:
         else:
             index += 1
             continue
-        keep_quotes = data[start] in (ord("'"), ord('"'), ord("`"))
+        keep_quotes = regex_end is not None or data[start] in (ord("'"), ord('"'), ord("`"))
         for offset in range(start, end):
             if keep_quotes and offset in (start, end - 1):
                 continue
@@ -179,7 +213,7 @@ def _js_tests(data: bytes) -> re.Match[bytes] | None:
     in_source = _JS_IN_SOURCE.search(code)
     if in_source:
         return in_source
-    definition = _JS_TEST_DEFINITION.search(data)
+    definition = _JS_TEST_DEFINITION.search(code)
     return definition if definition and _JS_EXPORT.search(code) else None
 
 
