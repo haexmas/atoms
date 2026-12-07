@@ -67,6 +67,15 @@ def test_excluded_path_passes(repo: Path) -> None:
     assert result.returncode == 0, result.stdout
 
 
+def test_spec_kit_files_pass_without_config(repo: Path) -> None:
+    write_lines(repo / ".specify" / "scripts" / "bash" / "common.sh", 900)
+    git(repo, "add", ".")
+
+    result = run_check(repo)
+
+    assert result.returncode == 0, result.stdout
+
+
 def test_baselined_file_at_recorded_size_passes(repo: Path) -> None:
     write_lines(repo / "legacy.rs", 800)
     write_config(repo, {"baseline": {"max-lines": {"legacy.rs": 800}}})

@@ -5,7 +5,7 @@ instead of prose an agent has to remember. A failing check reaches the agent
 inside its own loop, at the commit it is about to make.
 
 - Molecule id: `com.github.haexmas.atoms.code-checks`
-- Version: `0.1.1`
+- Version: `0.1.2`
 - Delivered atoms: `.code-checks/check.py` (exclusive atom, standard-library
   Python 3) and an `install_hook` that writes Git's `pre-commit` hook.
 
@@ -20,6 +20,8 @@ inside its own loop, at the commit it is about to make.
 `max-lines` looks at code files by extension (`.rs`, `.py`, `.go`, `.ts`,
 `.vue`, `.css`, `.html`, …; see `SOURCE_SUFFIXES` in the script), test files
 included. Markdown, JSON, YAML and lock files are not source.
+Spec Kit's files under `.specify/` are skipped without configuration: `specify`
+writes them and rewrites them on every upgrade.
 
 `inline-tests` looks for the marker each language's test tooling uses, in
 every file that is not a test file:
