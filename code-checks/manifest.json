@@ -1,7 +1,7 @@
 {
   "spaex_version": "4",
   "id": "com.github.haexmas.atoms.code-checks",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "priority": 20,
   "atoms": {
     "code_checks": [

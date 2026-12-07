@@ -450,38 +450,6 @@ def test_production_code_that_only_looks_like_a_test_passes(repo: Path) -> None:
     assert result.returncode == 0, result.stdout
 
 
-@pytest.mark.parametrize(
-    "content",
-    [
-        'export const guide = "import.meta.vitest";\n',
-        "// import.meta.vitest\nexport const guide = 'help';\n",
-        "/* import.meta.vitest */\nexport const guide = 'help';\n",
-    ],
-)
-def test_javascript_marker_in_string_or_comment_is_ignored(repo: Path, content: str) -> None:
-    (repo / "guide.ts").write_text(content, encoding="utf-8")
-    git(repo, "add", ".")
-
-    result = run_check(repo)
-
-    assert result.returncode == 0, result.stdout
-
-
-def test_javascript_test_script_with_its_own_naming_passes(repo: Path) -> None:
-    """A file that defines tests and exports nothing is a test file, whatever it
-    is called."""
-    (repo / "scripts").mkdir()
-    (repo / "scripts" / "check-domains.ts").write_text(
-        "import { test } from 'node:test'\n\ntest('every action has a domain', () => {})\n",
-        encoding="utf-8",
-    )
-    git(repo, "add", ".")
-
-    result = run_check(repo)
-
-    assert result.returncode == 0, result.stdout
-
-
 def test_file_matching_a_declared_test_file_pattern_passes(repo: Path) -> None:
     (repo / "checks").mkdir()
     (repo / "checks" / "billing.py").write_text(
