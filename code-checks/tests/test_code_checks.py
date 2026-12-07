@@ -238,13 +238,13 @@ def test_hook_reports_only_staged_files(worktree: Path) -> None:
 def test_rust_attributes_and_comments_before_another_item_are_scanned_in_linear_time(
     repo: Path,
 ) -> None:
-    """Comment lines between a test attribute and an item that is no test module
+    """Comment lines between a test attribute and an item that is no test code
     once made the pattern try every way of grouping them."""
     (repo / "lib.rs").write_text(
-        "#[cfg(test)]\n#[allow(dead_code)]\n"
+        "#[cfg(test)]\n#[allow(unused_imports)]\n"
         + "    // see https://example.invalid/why // and more\n" * 40
         + "    /* one */ /* two */\n" * 10
-        + "    pub(crate) fn helper() {}\n",
+        + "    pub(crate) use crate::support::helper;\n",
         encoding="utf-8",
     )
     git(repo, "add", ".")
