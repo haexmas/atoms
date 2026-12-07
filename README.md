@@ -162,11 +162,13 @@ dependency direction, abstractions, tests, and reviewable change size.
 
 ### `code-checks`
 
-Three of `general-coding`'s rules as a check that fails: at most 500 lines per
-hand-maintained source file, no test code in production files,
-and commits only in a linked worktree. It delivers one standard-library Python
-script and a `pre-commit` hook; a baseline in the consumer's own
-`.code-checks.json` lets a repository with existing violations adopt it.
+Rules of `general-coding` and `git-workflow` as a check that fails: at most
+500 lines per hand-maintained source file, no test code in production files,
+commits only in a linked worktree, no agent attribution in commit messages
+and, when the repository turns it on, Conventional Commits headers. It
+delivers two standard-library Python scripts and the `pre-commit` and
+`commit-msg` hooks; a baseline in the consumer's own `.code-checks.json` lets
+a repository with existing violations adopt it.
 
 - Atom id: `com.github.haexmas.atoms.code-checks`
 - Kind: exclusive generic atom (`atoms.code_checks`) + git hook

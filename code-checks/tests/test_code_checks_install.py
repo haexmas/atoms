@@ -23,10 +23,12 @@ def run_install(cwd: Path) -> subprocess.CompletedProcess[str]:
 
 
 def deliver_check_script(checkout: Path) -> None:
-    """Stand in for spaex materializing the molecule's exclusive atom."""
-    target = checkout / ".code-checks" / "check.py"
-    target.parent.mkdir(exist_ok=True)
-    shutil.copy2(CHECK_SCRIPT, target)
+    """Stand in for spaex materializing the molecule's exclusive atoms."""
+    shutil.copytree(
+        CHECK_SCRIPT.parent,
+        checkout / ".code-checks",
+        ignore=shutil.ignore_patterns("__pycache__"),
+    )
 
 
 def test_install_writes_an_executable_pre_commit_hook(repo: Path) -> None:

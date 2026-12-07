@@ -1,13 +1,14 @@
 # Code checks
 
-Four rules from [`general-coding`](../general-coding/) as a check that fails,
-instead of prose an agent has to remember. A failing check reaches the agent
+Four rules from [`general-coding`](../general-coding/) and one from
+[`git-workflow`](../git-workflow/) as a check that fails, instead of prose an
+agent has to remember. A failing check reaches the agent
 inside its own loop, at the commit it is about to make.
 
 - Molecule id: `com.github.haexmas.atoms.code-checks`
-- Version: `0.3.1`
-- Delivered atoms: `.code-checks/check.py` (exclusive atom, standard-library
-  Python 3) and an `install_hook` that writes Git's `pre-commit` and
+- Version: `0.4.0`
+- Delivered atoms: `.code-checks/check.py` and `.code-checks/commit_msg.py`
+  (exclusive atoms, standard-library Python 3) and an `install_hook` that writes Git's `pre-commit` and
   `commit-msg` hooks.
 
 ## Rules
@@ -17,7 +18,8 @@ inside its own loop, at the commit it is about to make.
 | `max-lines`    | a tracked, hand-maintained source file has more than 500 lines                                  |
 | `inline-tests` | a production file contains test code (see the table below)                                      |
 | `worktree`     | a commit is made in the primary checkout instead of a linked worktree (`pre-commit` only)       |
-| `agent-attribution` | a commit message names an agent as co-author or says an agent generated it (`commit-msg` only) |
+| `agent-attribution` | a commit message names an agent as co-author or says an agent generated it (`commit-msg` and `--commits`) |
+| `commit-format` | the header of a commit message is not a Conventional Commits header (`commit-msg` and `--commits`; off unless the repository turns it on) |
 
 `max-lines` looks at code files by extension (`.rs`, `.py`, `.go`, `.ts`,
 `.vue`, `.css`, `.html`, …; see `SOURCE_SUFFIXES` in the script), test files
@@ -30,7 +32,7 @@ every file that is not a test file:
 
 | Language              | Marker in a production file                                                      |
 | --------------------- | -------------------------------------------------------------------------------- |
-| Rust                  | `#[cfg(test)] mod x { … }` with a body; the declaration `mod x;` is the intended form |
+| Rust                  | `#[cfg(test)] mod x { … }` with a body, or a `#[cfg(test)]` function, `impl`, constant, static or type; the declaration `mod x;` is the intended form, and a `#[cfg(test)] use` passes |
 | Python                | a module-level `def test_…`, a `TestCase` subclass, or a `Test…` class with `test_…` methods |
 | C, C++                | `TEST`, `TEST_F`, `TEST_P`, `TEST_CASE`, `SCENARIO`, `BOOST_AUTO_TEST_CASE`, …   |
 | JavaScript, TypeScript | a test definition (`describe`/`it`/`test('…')`, `Deno.test(…)`) in a module that also exports something; `import.meta.vitest`. Markers inside strings, regex literals and comments do not count |
@@ -59,6 +61,17 @@ with/by" line that names one. A human co-author passes. Pull request
 descriptions and messages written on GitHub's web interface never reach a
 local hook.
 
+`commit-format` enforces `git-workflow`'s Conventional Commits rule and is
+off until `.code-checks.json` says `"conventional_commits": true`, because a
+repository can adopt this molecule without `git-workflow`. The header is the
+first line Git keeps: `<type>(<scope>)!: <description>`, scope and `!`
+optional, with one of the types `feat`, `fix`, `chore`, `docs`, `refactor`,
+`test`, `perf`, `build`, `ci`, `style`, `revert`. A merge commit is checked
+like any other, so Git's and GitHub's generated `Merge …` subjects fail, and
+so does Git's `Revert "…"`. The hook lets `fixup!`, `squash!` and `amend!`
+commits through, since `git rebase --autosquash` folds them away; `--commits`
+does not, because one that reaches a pull request was not folded.
+
 ## Running it
 
 ```text
@@ -66,7 +79,25 @@ python3 .code-checks/check.py              # every tracked file; use this in CI
 python3 .code-checks/check.py --hook       # staged files plus `worktree`; what pre-commit runs
 python3 .code-checks/check.py --baseline   # accept today's violations (see below)
 python3 .code-checks/check.py --commit-msg FILE   # the message; what commit-msg runs
+python3 .code-checks/check.py --commits RANGE     # the messages of a range; use this in CI
 ```
+
+`--commits` takes what `git rev-list` takes and checks every commit in it,
+merge commits included. In a pull request, give it the commits the pull
+request adds, and fetch the history they need. On GitHub Actions:
+
+```yaml
+- uses: actions/checkout@v5
+  with:
+    fetch-depth: 0
+- run: >-
+    python3 .code-checks/check.py --commits
+    "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+```
+
+Do not use `HEAD` there: the checkout of a pull request is a merge commit
+GitHub made for the run, with a subject no rule allows. Commits older than
+the range are never read, so history from before the rule needs no exception.
 
 Exit code 0 is clean, 1 means findings, 2 means the check itself could not run
 (no git repository, unreadable `.code-checks.json`).
@@ -87,6 +118,7 @@ this molecule; spaex never writes it.
 {
   "exclude": ["src-tauri/gen/*", "*.d.ts"],
   "test_files": ["scripts/check-*.py"],
+  "conventional_commits": true,
   "baseline": {
     "max-lines": { "src/legacy.rs": 812 },
     "inline-tests": ["src/lib.rs"]
@@ -110,8 +142,9 @@ diff of `.code-checks.json`.
 
 ## Removing
 
-`spaex remove` deletes `.code-checks/check.py`. It cannot undo the hook: delete
-`pre-commit` from the directory `git rev-parse --git-path hooks` prints.
+`spaex remove` deletes the two files under `.code-checks/`. It cannot undo the
+hooks: delete `pre-commit` and `commit-msg` from the directory
+`git rev-parse --git-path hooks` prints.
 `.code-checks.json` stays, because it is the repository's own file.
 
 ## Adopting
