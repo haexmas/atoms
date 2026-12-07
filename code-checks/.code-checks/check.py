@@ -63,28 +63,56 @@ _TEST_FILE_NAME = re.compile(
 )
 
 
-# An agent's name or address, as agents and their hosts write it into trailers.
+# Agent references in generated-with/by lines.
 _AGENT = (
     r"(?:claude|anthropic|openai|chatgpt|codex|copilot|cursor(?:[ -]?agent)?|gemini|devin"
     r"|aider|codeium|windsurf|tabnine|junie)\b"
 )
-_AGENT_ATTRIBUTION = re.compile(
-    rf"^[ \t]*co-authored-by:.*\b{_AGENT}.*$|^.*\bgenerated[ \t]+(?:with|by)\b.*\b{_AGENT}.*$",
-    re.IGNORECASE | re.MULTILINE,
+_AGENT_NAME = re.compile(
+    r"(?:claude(?: code| opus(?: [0-9.]+)?| sonnet| haiku)?|anthropic|openai(?: codex)?"
+    r"|chatgpt|codex|copilot|github copilot|cursor(?: agent)?|gemini|devin|aider|codeium"
+    r"|windsurf|tabnine|junie)",
+    re.IGNORECASE,
 )
-# ``git commit -v`` appends the diff below this line; it is not part of the message.
-_SCISSORS = "# ------------------------ >8 ------------------------"
+_AGENT_EMAIL = re.compile(
+    r"@(?:anthropic\.com|openai\.com|cursor\.com|codeium\.com|windsurf\.com|tabnine\.com)\b",
+    re.IGNORECASE,
+)
+_CO_AUTHOR = re.compile(
+    r"^[ \t]*co-authored-by:[ \t]*(?P<name>[^<\n]+?)(?:[ \t]*<(?P<email>[^>\n]+)>)?[ \t]*$",
+    re.IGNORECASE,
+)
+_GENERATED_ATTRIBUTION = re.compile(
+    rf"\bgenerated[ \t]+(?:with|by)\b.*\b{_AGENT}", re.IGNORECASE
+)
+# Git prefixes the verbose-commit scissors line with core.commentChar.
+_SCISSORS = re.compile(r"(?m)^. ------------------------ >8 ------------------------[ \t]*$")
 
 
 def _attribution_findings(message: str) -> list[str]:
     """Lines of a commit message that credit an agent, as findings."""
-    message = message.split(_SCISSORS, 1)[0]
-    return [
-        f"agent-attribution: '{match.group(0).strip()}'. Agents leave no reference "
-        "to themselves in commits; remove the line."
-        for match in _AGENT_ATTRIBUTION.finditer(message)
-        if not match.group(0).lstrip().startswith("#")
-    ]
+    message = _SCISSORS.split(message, maxsplit=1)[0]
+    findings = []
+    for line in message.splitlines():
+        co_author = _CO_AUTHOR.match(line)
+        if co_author:
+            name = co_author.group("name").strip()
+            email = co_author.group("email") or ""
+            is_agent = bool(_AGENT_EMAIL.search(email)) or (
+                _AGENT_NAME.fullmatch(name) is not None
+                and (not email or "noreply" in email.lower())
+            )
+            if is_agent:
+                findings.append(
+                    f"agent-attribution: '{line.strip()}'. Agents leave no reference "
+                    "to themselves in commits; remove the line."
+                )
+        if _GENERATED_ATTRIBUTION.search(line):
+            findings.append(
+                f"agent-attribution: '{line.strip()}'. Agents leave no reference "
+                "to themselves in commits; remove the line."
+            )
+    return findings
 
 
 def _pattern(expression: str) -> re.Pattern[bytes]:
