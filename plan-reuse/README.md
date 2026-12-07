@@ -8,10 +8,13 @@ and mostly answered with something new. Here it is asked once per feature,
 before any code exists, and the operator sees the answer.
 
 - Molecule id: `com.github.haexmas.atoms.plan-reuse`
-- Version: `0.1.0`
+- Version: `0.1.1`
 - Delivered atoms: none. An `install_hook` adds the Spec Kit extension `reuse`
   from [`extension/`](extension/).
 - Requires: the [`speckit`](../speckit/) molecule, adopted first.
+- Agents: the hook registers the extension for every installed Spec Kit
+  integration. Spec Kit itself registers a new extension for the active
+  one only.
 
 ## What it adds
 
