@@ -50,6 +50,9 @@ SOURCE_SUFFIXES = frozenset(
         ".sh", ".svelte", ".swift", ".ts", ".tsx", ".vue",
     }
 )  # fmt: skip
+# Spec Kit's scripts and templates: `specify` writes them and rewrites them on every
+# upgrade, so they are not hand-maintained in any repository that has them.
+_TOOL_OWNED = (".specify/*",)
 _TEST_DIRECTORIES = frozenset({"test", "tests", "__tests__", "spec", "e2e"})
 # ``test_x.py``, ``x.test.ts``, ``x_tests.rs``, ``tests.rs`` / ``XTest.java``, ``XSpec.kt``.
 _TEST_FILE_NAME = re.compile(
@@ -238,7 +241,7 @@ def _candidates(root: Path, *, staged: bool, exclude: list[str]) -> list[str]:
         for path in _git(root, *listing).split("\0")
         if path
         and Path(path).suffix in SOURCE_SUFFIXES
-        and not any(fnmatch.fnmatch(path, pattern) for pattern in exclude)
+        and not any(fnmatch.fnmatch(path, pattern) for pattern in (*_TOOL_OWNED, *exclude))
         and (staged or (root / path).is_file())
     )
 
