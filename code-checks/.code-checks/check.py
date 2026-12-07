@@ -204,7 +204,14 @@ _INLINE_TESTS: dict[str, Callable[[bytes], "re.Match[bytes] | None"]] = {
         r"(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*\{"
     ).search,
     # Module-level only: a method named ``test_connection`` is production code.
-    ".py": _pattern(r"^(?:async[ \t]+)?def test_\w*[ \t]*\(|^class \w+\(.*\bTestCase\b.*\):").search,
+    # pytest collects a `Test…` class only for its `test_…` methods, so a production class
+    # that merely starts with "Test" (`TestRun`, `TestMode`) is left alone. The two line
+    # kinds in between (with text / blank) cannot both match a line, so a miss stays linear.
+    ".py": _pattern(
+        r"^(?:async[ \t]+)?def test_\w*[ \t]*\(|^class \w+\(.*\bTestCase\b.*\):"
+        r"|^class Test\w*\b[^\n]*:[ \t]*\n(?:[ \t]+\S[^\n]*\n|[ \t]*\n)*?"
+        r"[ \t]+(?:async[ \t]+)?def test_\w*[ \t]*\("
+    ).search,
     ".go": _pattern(r"^func Test\w*\([ \t]*\w+[ \t]+\*testing\.T[ \t]*\)").search,
     ".cs": _pattern(r"^[ \t]*\[(?:Test|TestMethod|TestCase|Fact|Theory)\b[^\]]*\]").search,
     ".swift": _pattern(r":[ \t]*XCTestCase\b|^[ \t]*@Test\b").search,

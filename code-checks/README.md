@@ -5,7 +5,7 @@ instead of prose an agent has to remember. A failing check reaches the agent
 inside its own loop, at the commit it is about to make.
 
 - Molecule id: `com.github.haexmas.atoms.code-checks`
-- Version: `0.2.0`
+- Version: `0.3.0`
 - Delivered atoms: `.code-checks/check.py` (exclusive atom, standard-library
   Python 3) and an `install_hook` that writes Git's `pre-commit` and
   `commit-msg` hooks.
@@ -31,7 +31,7 @@ every file that is not a test file:
 | Language              | Marker in a production file                                                      |
 | --------------------- | -------------------------------------------------------------------------------- |
 | Rust                  | `#[cfg(test)] mod x { … }` with a body; the declaration `mod x;` is the intended form |
-| Python                | a module-level `def test_…` or a `TestCase` subclass                             |
+| Python                | a module-level `def test_…`, a `TestCase` subclass, or a `Test…` class with `test_…` methods |
 | C, C++                | `TEST`, `TEST_F`, `TEST_P`, `TEST_CASE`, `SCENARIO`, `BOOST_AUTO_TEST_CASE`, …   |
 | JavaScript, TypeScript | a test definition (`describe`/`it`/`test('…')`, `Deno.test(…)`) in a module that also exports something; `import.meta.vitest` |
 | Go                    | `func TestX(t *testing.T)` outside `_test.go`                                    |

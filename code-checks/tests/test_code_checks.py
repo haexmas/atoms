@@ -351,6 +351,10 @@ def test_invalid_baseline_elements_are_checker_errors(repo: Path, baseline: dict
 INLINE_TEST_SAMPLES = {
     "python-function": ("src/billing.py", "def total():\n    return 1\n\ndef test_total():\n    assert total() == 1\n"),
     "python-testcase": ("src/billing.py", "import unittest\n\nclass BillingCase(unittest.TestCase):\n    pass\n"),
+    "python-pytest-class": (
+        "src/billing.py",
+        "class TestTotal:\n    \"\"\"Totals.\"\"\"\n\n    def test_is_one(self):\n        assert 1 == 1\n",
+    ),
     "vitest-in-source": ("src/billing.ts", "export const total = 1\nif (import.meta.vitest) {\n}\n"),
     "vitest-with-multiline-export": (
         "src/billing.ts",
@@ -373,6 +377,7 @@ INLINE_TEST_SAMPLES = {
 TEST_FILE_PATHS = {
     "python-function": "tests/test_billing.py",
     "python-testcase": "src/billing_test.py",
+    "python-pytest-class": "tests/test_billing.py",
     "vitest-in-source": "src/__tests__/billing.ts",
     "vitest-with-multiline-export": "src/__tests__/billing.ts",
     "node-test": "src/billing.test.ts",
@@ -420,6 +425,11 @@ def test_the_same_code_in_a_test_file_passes(repo: Path, language: str) -> None:
 def test_production_code_that_only_looks_like_a_test_passes(repo: Path) -> None:
     (repo / "client.py").write_text(
         "class Client:\n    def test_connection(self):\n        return True\n", encoding="utf-8"
+    )
+    (repo / "runs.py").write_text(
+        "class TestRun:\n    name: str\n\n    def run(self):\n        return self.name\n\n\n"
+        "class TestMode(Enum):\n    QUICK = 1\n",
+        encoding="utf-8",
     )
     (repo / "validate.ts").write_text(
         "export const ok = (v: string) => /^a/.test(v)\nconst latest = it.next()\n",
