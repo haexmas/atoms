@@ -106,8 +106,32 @@ def _repo_root() -> Path:
     return root
 
 
+def _is_linked_worktree(repo_root: Path) -> bool:
+    """Return whether ``repo_root`` is a linked worktree rather than the main checkout."""
+    result = subprocess.run(
+        ["git", "-C", str(repo_root), "rev-parse", "--absolute-git-dir", "--git-common-dir"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    lines = result.stdout.splitlines()
+    if result.returncode != 0 or len(lines) != 2:
+        return False
+    common_dir = Path(lines[1])
+    if not common_dir.is_absolute():
+        common_dir = repo_root / common_dir
+    return Path(lines[0]).resolve() != common_dir.resolve()
+
+
 def _check_current_branch_tracked(repo_root: Path) -> None:
-    """Refuse installation when HEAD is detached or absent from tracked branches."""
+    """Refuse installation in the main checkout outside a tracked branch.
+
+    A linked worktree is exempt: general-coding puts every change there, on a
+    topic branch, and the hooks land in the hooks directory all worktrees of
+    the clone share.
+    """
+    if _is_linked_worktree(repo_root):
+        return
     branch = _tracked_branches.current_branch(repo_root)
     tracked = _tracked_branches.tracked_branches(repo_root)
     if branch is None:
