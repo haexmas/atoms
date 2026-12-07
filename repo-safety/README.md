@@ -4,7 +4,7 @@ Three rules about what must never end up in a repository or in an agent's
 output. They hold in any repository, whatever its workflow.
 
 - Molecule id: `com.github.haexmas.atoms.repo-safety`
-- Version: `1.0.0`
+- Version: `1.0.1`
 - Delivered atoms: three fragments under `atoms.behavior`.
 
 | Fragment | Rule |
