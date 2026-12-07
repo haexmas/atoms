@@ -10,11 +10,14 @@ A project without an interface (a CLI tool, a library) does not adopt this
 molecule.
 
 - Molecule id: `com.github.haexmas.atoms.ui-design`
-- Version: `0.1.1`
+- Version: `0.1.2`
 - Delivered atoms: `ui-design.md` under `atoms.behavior`, and an
   `install_hook` that adds the Spec Kit extension `design` from
   [`extension/`](extension/).
 - Requires: the [`speckit`](../speckit/) molecule, adopted first.
+- Agents: the hook registers the extension for every installed Spec Kit
+  integration. Spec Kit itself registers a new extension for the active
+  one only.
 
 ## What it adds
 

@@ -30,13 +30,25 @@ def project(tmp_path: Path) -> Path:
     return root
 
 
-def fake_tool(tmp_path: Path, name: str, exit_code: int = 0) -> Path:
-    """Put a stand-in for ``name`` into a bin directory and return that directory."""
+def fake_tool(tmp_path: Path, name: str, exit_code: int = 0, then: str = "") -> Path:
+    """Put a stand-in for ``name`` into a bin directory and return that directory.
+
+    It logs its first two arguments, or its arguments up to ``-c`` and those
+    after the code that follows it, then runs the shell commands ``then``.
+    """
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir(exist_ok=True)
     tool = bin_dir / name
     tool.write_text(
-        f'#!/bin/sh\necho "{name} $*" >> "{tmp_path}/calls.log"\nexit {exit_code}\n',
+        "#!/bin/sh\n"
+        "args=\"\"\n"
+        'while [ $# -gt 0 ]; do\n'
+        '  if [ "$1" = -c ]; then args="$args -c CODE"; shift 2; continue; fi\n'
+        '  args="$args $1"; shift\n'
+        "done\n"
+        f'echo "{name}$args" >> "{tmp_path}/calls.log"\n'
+        f"{then}\n"
+        f"exit {exit_code}\n",
         encoding="utf-8",
     )
     tool.chmod(0o755)
@@ -59,11 +71,35 @@ def run_install(cwd: Path, bin_dir: Path | None) -> subprocess.CompletedProcess[
     )
 
 
-def register(project: Path, version: str) -> None:
+def register(project: Path, version: str, agents: tuple[str, ...] = ()) -> None:
     (project / ".specify" / "extensions" / ".registry").write_text(
-        json.dumps({"schema_version": "1.0", "extensions": {"design": {"version": version}}}),
+        registry_json(version, agents), encoding="utf-8"
+    )
+
+
+def registry_json(version: str, agents: tuple[str, ...]) -> str:
+    entry = {
+        "version": version,
+        "registered_commands": {agent: ["speckit.design.plan"] for agent in agents},
+    }
+    return json.dumps({"schema_version": "1.0", "extensions": {"design": entry}})
+
+
+def install_integrations(project: Path, *keys: str) -> None:
+    """Record ``keys`` as installed, with the first active, as Spec Kit does."""
+    (project / ".specify" / "integration.json").write_text(
+        json.dumps({"installed_integrations": list(keys), "default_integration": keys[0]}),
         encoding="utf-8",
     )
+    (project / ".specify" / "init-options.json").write_text(
+        json.dumps({"ai": keys[0], "speckit_version": "1.0.11"}), encoding="utf-8"
+    )
+
+
+def registering(project: Path, *agents: str) -> str:
+    """Shell commands a stand-in runs to register the extension for ``agents``."""
+    registry = project / ".specify" / "extensions" / ".registry"
+    return f"printf '%s' '{registry_json(EXTENSION_VERSION, agents)}' > '{registry}'"
 
 
 def test_extension_version_under_test_matches_the_manifest() -> None:
@@ -140,3 +176,81 @@ def test_reports_a_failing_cli_as_a_failure(project: Path, tmp_path: Path) -> No
     result = run_install(project, bin_dir)
 
     assert result.returncode == 1
+
+
+def test_registers_for_the_installed_integrations_spec_kit_left_out(
+    project: Path, tmp_path: Path
+) -> None:
+    install_integrations(project, "claude", "codex", "gemini")
+    register(project, EXTENSION_VERSION, ("claude",))
+    bin_dir = fake_tool(tmp_path, "uv", then=registering(project, "claude", "codex", "gemini"))
+
+    result = run_install(project, bin_dir)
+
+    assert result.returncode == 0, result.stderr
+    assert calls(tmp_path) == [
+        "uv tool run --from specify-cli==1.0.11 python -c CODE codex gemini"
+    ]
+    assert "codex, gemini" in result.stdout
+
+
+def test_registers_a_freshly_added_extension_for_the_other_integrations(
+    project: Path, tmp_path: Path
+) -> None:
+    install_integrations(project, "claude", "codex")
+    # `extension add` registers for the active claude only, as Spec Kit does.
+    then = (
+        f'case "$args" in *python*) {registering(project, "claude", "codex")};; '
+        f'*) {registering(project, "claude")};; esac'
+    )
+    bin_dir = fake_tool(tmp_path, "uv", then=then)
+
+    result = run_install(project, bin_dir)
+
+    assert result.returncode == 0, result.stderr
+    assert calls(tmp_path) == [
+        "uv tool run --from specify-cli==1.0.11 specify "
+        f"extension add --dev {EXTENSION_DIR} --force",
+        "uv tool run --from specify-cli==1.0.11 python -c CODE codex",
+    ]
+
+
+def test_uses_the_python_specify_runs_with_when_uv_is_missing(
+    project: Path, tmp_path: Path
+) -> None:
+    install_integrations(project, "claude", "codex")
+    register(project, EXTENSION_VERSION, ("claude",))
+    bin_dir = fake_tool(tmp_path, "python", then=registering(project, "claude", "codex"))
+    (bin_dir / "specify").write_text(f"#!{bin_dir / 'python'}\n", encoding="utf-8")
+    (bin_dir / "specify").chmod(0o755)
+
+    result = run_install(project, bin_dir)
+
+    assert result.returncode == 0, result.stderr
+    assert calls(tmp_path) == ["python -c CODE codex"]
+
+
+def test_does_nothing_when_every_installed_integration_has_the_extension(
+    project: Path, tmp_path: Path
+) -> None:
+    install_integrations(project, "claude", "codex")
+    register(project, EXTENSION_VERSION, ("claude", "codex"))
+    bin_dir = fake_tool(tmp_path, "uv")
+
+    result = run_install(project, bin_dir)
+
+    assert result.returncode == 0, result.stderr
+    assert calls(tmp_path) == []
+
+
+def test_reports_an_integration_spec_kit_did_not_register(
+    project: Path, tmp_path: Path
+) -> None:
+    install_integrations(project, "claude", "codex")
+    register(project, EXTENSION_VERSION, ("claude",))
+    bin_dir = fake_tool(tmp_path, "uv")
+
+    result = run_install(project, bin_dir)
+
+    assert result.returncode == 1
+    assert "codex" in result.stderr
