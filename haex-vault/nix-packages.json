@@ -16,6 +16,7 @@
   "gdk-pixbuf",
   "dbus.lib",
   "libsoup_3",
+  "webkitgtk_4_1",
   "gcc.cc.lib",
   "xvfb-run",
   "llvmPackages.libclang.lib",

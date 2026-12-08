@@ -8,7 +8,7 @@ Linux, beyond what the generic
 provide, plus behavior rules for agents working in haex-vault (v0.10.0 and v0.12.0).
 
 - Atom id: `com.github.haexmas.atoms.haex-vault`
-- Version: `0.14.0`
+- Version: `0.15.0`
 - Delivered atoms: a package fragment under `atoms.nix_packages`,
   `.devshell/packages.nix` under `atoms.devshell_packages` (v0.6.0, see
   "End-to-end test tooling" below) and `.devshell/rust-toolchain.toml`
@@ -75,6 +75,8 @@ list uses dotted names (`glib.out`, `dbus.lib`): see
 README for how `flake.nix` resolves those.
 
 ### `webkitgtk_4_1` was removed again (v0.5.0)
+
+Superseded by v0.15.0 below: WebKit comes from Nix again, with every other library.
 
 It briefly lived here (v0.4.0) alongside the GTK stack above, then got
 pulled back out. WebKit's own helper-process binaries
@@ -180,8 +182,7 @@ build` need four things the shell did not have:
   changes `channel` there.
 
 The first start of the shell downloads the SDK, the NDK and the toolchain
-(a few GB). haex-vault's `src-tauri/build.rs` only rewrites the ELF interpreter
-for `target_os = "linux"`, so Android builds are not touched by it.
+(a few GB).
 
 ### Android emulator for e2e (v0.9.0)
 
@@ -214,6 +215,8 @@ image (about 3.5 GB unpacked).
 
 ### `scripts/with-nix-host-bridge.sh` (haex-vault repo, not this molecule)
 
+Superseded by v0.15.0 below: haex-vault no longer has a host bridge.
+
 Beyond `PKG_CONFIG_PATH`, running the actual GUI app needs three more
 host bridges Nix's dynamic linker doesn't provide by default: Mesa's
 GBM/DRI loader defaults to the NixOS-only `/run/opengl-driver`
@@ -230,8 +233,8 @@ other distros.
 ### Agent rule: run the tooling inside the devShell (v0.10.0)
 
 `constitution.md` is a behavior fragment that tells agents to run `node`, `pnpm`
-and `cargo` through `nix develop --command`, `cargo` additionally through
-`scripts/with-nix-host-bridge.sh`, to install dependencies for real in a fresh
+and `cargo` through `nix develop --command` (until v0.15.0 `cargo` additionally through
+`scripts/with-nix-host-bridge.sh`), to install dependencies for real in a fresh
 worktree, and to run Prettier on every Markdown or JSON file a change touches
 (`pnpm format:check` covers `specs/` and `docs/` in CI). An agent's shell does not
 load the devShell, so a bare `prettier` or `pnpm` fails with `node: not found`; the
@@ -296,3 +299,35 @@ load and every `pnpm tauri ...` script stopped before building anything with
 `pnpm tauri:dev` alike). The devShell's `LD_LIBRARY_PATH` is built from the
 contributed packages, so adding `xz` is enough; with it `pnpm exec tauri --version`
 prints `tauri-cli 2.12.5` again.
+
+### WebKit, GTK and Mesa from Nix, no host bridge (v0.15.0)
+
+Until now haex-vault took WebKitGTK, its GL drivers and through them the host's libc from the
+host (v0.5.0), and `scripts/with-nix-host-bridge.sh` put the host's whole pkg-config search path
+in front of Nix's. That mixing broke builds whenever the host changed: on 2026-12-08 a host update
+installed AWS-LC, `aws-lc-sys` picked it up through the host's search path, and the test binaries
+no longer linked. The host's WebKit (2.54.4) also drifted from the nixpkgs `WebKitWebDriver`
+(2.54.1), which blocked local e2e runs.
+
+- `webkitgtk_4_1` is in the package fragment again. The app, its WebKit helper processes and
+  `WebKitWebDriver` all come from the same nixpkgs, so the driver always matches the web view and
+  the separate `webkit-webdriver` derivation is gone. A runner reads the driver's version from
+  its store path (`…-webkitgtk-<version>+abi=4.1`).
+- The objection of v0.5.0 (helper processes tied to Nix's libc) no longer applies: nothing of the
+  host is loaded into those processes any more. A debug build resolves all its libraries from
+  Nix with an empty environment.
+- `haex-nix-gl` (in `.devshell/packages.nix`) runs one command with Nix's Mesa as its GL stack,
+  the way nixGL does it on a host that is not NixOS: the EGL vendor file, the DRI and GBM folders
+  and Mesa/GLVND on `LD_LIBRARY_PATH`. Mesa's drivers reach the GPU through the kernel alone.
+  It is per command, not part of the shell, so host programs started from the shell keep their
+  own GL.
+- The NVIDIA CUDA driver is the one library that still comes from the host, because it has to
+  match the loaded kernel module. `haex-nix-gl` links only its files (`libcuda`,
+  `libnvidia-ptxjitcompiler`, `libnvidia-nvvm`) into a folder under `$XDG_RUNTIME_DIR` and puts
+  that folder on the search path, not the host's whole library folder. They need only an old
+  libc.
+
+Verified 2026-12-08 on CachyOS (COSMIC, Wayland, Intel UHD 770 and RTX A2000, host glibc 2.44):
+`cargo test` links without workarounds, the local e2e scenario `create-and-unlock` passes, `pnpm
+tauri:dev` renders on the Intel GPU (`/dev/dri/renderD128` held by the app and
+`WebKitWebProcess`), and `cuInit` from a Nix process loads the host's `libcuda` (driver API 13.05).
