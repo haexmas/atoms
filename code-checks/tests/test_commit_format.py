@@ -12,8 +12,15 @@ from test_code_checks_install import deliver_check_script, run_install
 CONFIG = ".code-checks.json"
 
 
+def configure(repo: Path, enabled: bool) -> None:
+    (repo / CONFIG).write_text(
+        json.dumps({"conventional_commits": enabled}), encoding="utf-8"
+    )
+    git(repo, "add", CONFIG)
+
+
 def enable(repo: Path) -> None:
-    (repo / CONFIG).write_text(json.dumps({"conventional_commits": True}), encoding="utf-8")
+    configure(repo, True)
 
 
 def check_message(repo: Path, message: str):
@@ -79,11 +86,29 @@ def test_header_is_not_checked_without_the_setting(repo: Path) -> None:
 
 def test_setting_that_is_no_boolean_is_a_checker_error(repo: Path) -> None:
     (repo / CONFIG).write_text(json.dumps({"conventional_commits": "yes"}), encoding="utf-8")
+    git(repo, "add", CONFIG)
 
     result = check_message(repo, "feat: add the importer\n")
 
     assert result.returncode == 2
     assert CONFIG in result.stderr
+
+
+def test_commit_msg_uses_the_staged_configuration(repo: Path) -> None:
+    configure(repo, False)
+    (repo / CONFIG).write_text(json.dumps({"conventional_commits": True}), encoding="utf-8")
+
+    unstaged_enabled = check_message(repo, "not conventional\n")
+
+    assert unstaged_enabled.returncode == 0, unstaged_enabled.stdout
+
+    configure(repo, True)
+    (repo / CONFIG).write_text(json.dumps({"conventional_commits": False}), encoding="utf-8")
+
+    staged_enabled = check_message(repo, "not conventional\n")
+
+    assert staged_enabled.returncode == 1
+    assert "commit-format" in staged_enabled.stdout
 
 
 def test_commit_with_another_header_is_rejected_by_the_hook(repo: Path, worktree: Path) -> None:

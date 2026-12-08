@@ -412,7 +412,7 @@ def _message_findings(message_file: str | None, commits: str | None) -> list[str
             raise
         conventional = False  # a message file checked outside a repository
     else:
-        conventional = _load_config(root).get("conventional_commits", False)
+        conventional = _load_config(root, staged=True).get("conventional_commits", False)
     if message_file:
         try:
             message = Path(message_file).read_text(encoding="utf-8", errors="replace")
