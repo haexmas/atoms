@@ -319,8 +319,8 @@ no longer linked. The host's WebKit (2.54.4) also drifted from the nixpkgs `WebK
 - `haex-nix-gl` (in `.devshell/packages.nix`) runs one command with Nix's Mesa as its GL stack,
   the way nixGL does it on a host that is not NixOS: the EGL vendor file, the DRI and GBM folders
   and Mesa/GLVND on `LD_LIBRARY_PATH`. Mesa's drivers reach the GPU through the kernel alone.
-  It is per command, not part of the shell, so host programs started from the shell keep their
-  own GL.
+  Run GUI commands through it, for example `haex-nix-gl pnpm tauri:dev`. It is per command, not
+  part of the shell, so host programs started from the shell keep their own GL.
 - The NVIDIA CUDA driver is the one library that still comes from the host, because it has to
   match the loaded kernel module. `haex-nix-gl` links only its files (`libcuda`,
   `libnvidia-ptxjitcompiler`, `libnvidia-nvvm`) into a folder under `$XDG_RUNTIME_DIR` and puts

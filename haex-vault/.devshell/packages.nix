@@ -36,6 +36,11 @@ let
       for folder in /run/opengl-driver/lib /usr/lib/x86_64-linux-gnu /usr/lib64 /usr/lib; do
         if [ -e "$folder/libcuda.so.1" ]; then
           mkdir -p "$nvidia"
+          if [ -L "$nvidia" ] || [ ! -O "$nvidia" ]; then
+            echo "refusing unsafe NVIDIA driver directory: $nvidia" >&2
+            exit 1
+          fi
+          chmod 700 "$nvidia"
           for file in "$folder"/libcuda.so* "$folder"/libnvidia-ptxjitcompiler.so* \
             "$folder"/libnvidia-nvvm.so*; do
             if [ -e "$file" ]; then ln -sfn "$file" "$nvidia/''${file##*/}"; fi
