@@ -190,6 +190,10 @@ contributing a fragment via the composable `atoms.nix_packages` category:
 - [`com.github.haexmas.atoms.nix-playwright`](nix-playwright/) — the browsers Playwright
   drives (`playwright-driver.browsers`); with `nix-devshell-base` 0.10.0+ the devShell
   points `PLAYWRIGHT_BROWSERS_PATH` at them.
+- [`com.github.haexmas.atoms.haex-crdt`](haex-crdt/) — the haex-crdt crate's
+  build and test tooling: libclang for `libsqlite3-sys`'s bindgen build
+  (`nix-devshell-base` exports `LIBCLANG_PATH` for it) and `cargo-tarpaulin`
+  for line coverage.
 - [`com.github.haexmas.atoms.haex-vault`](haex-vault/) — haex-vault's own Tauri-app-specific
   Linux system libraries, end-to-end test tooling (`tauri-driver`, the
   WebKit driver, `xvfb-run`) and the Android build environment (SDK, NDK,

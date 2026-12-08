@@ -64,6 +64,9 @@
     },
     "com.github.haexmas.atoms.nix-playwright": {
       "path": "nix-playwright"
+    },
+    "com.github.haexmas.atoms.haex-crdt": {
+      "path": "haex-crdt"
     }
   }
 }
