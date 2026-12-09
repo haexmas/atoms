@@ -180,6 +180,40 @@ def test_commits_rejects_a_fixup_that_was_not_folded_in(repo: Path) -> None:
     assert "commit-format" in result.stdout
 
 
+def test_commits_checks_the_stored_first_line_even_a_comment_line(repo: Path) -> None:
+    enable(repo)
+    base = git(repo, "rev-parse", "HEAD").stdout.strip()
+    # `git commit -m` keeps a `#` line, so it is the header that lands.
+    git(repo, "commit", "-q", "--allow-empty", "-m", "# release notes", "-m", "fix: the parser")
+
+    result = run_check(repo, "--commits", f"{base}..HEAD")
+
+    assert result.returncode == 1, result.stdout
+    assert "commit-format: '# release notes'" in result.stdout
+
+
+def test_commits_checks_a_trailer_below_a_stored_scissors_line(repo: Path) -> None:
+    base = git(repo, "rev-parse", "HEAD").stdout.strip()
+    git(
+        repo,
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        "fix: a thing",
+        "-m",
+        "# ------------------------ >8 ------------------------",
+        "-m",
+        "Co-Authored-By: Claude <noreply@anthropic.com>",
+    )
+    assert "Co-Authored-By" in git(repo, "log", "-1", "--format=%B").stdout
+
+    result = run_check(repo, "--commits", f"{base}..HEAD")
+
+    assert result.returncode == 1, result.stdout
+    assert "agent-attribution" in result.stdout
+
+
 def test_commits_with_an_unknown_range_is_a_checker_error(repo: Path) -> None:
     result = run_check(repo, "--commits", "no-such-ref..HEAD")
 
