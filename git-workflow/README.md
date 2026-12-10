@@ -1,8 +1,8 @@
 # Git workflow
 
 Rules for a repository whose history feeds changelog and version tooling:
-typed commit messages, pull requests for everything on `main`, and no squash
-merges. A fourth rule keeps an agent moving when several GitHub accounts are
+typed commit messages, a branch-protected `main`, and no squash merges. A
+fourth rule keeps an agent moving when several GitHub accounts are
 logged in and the active one lacks the permission, while keeping the task's
 authorization unchanged.
 
@@ -18,8 +18,10 @@ authorization unchanged.
 | `switch-github-account-on-permission-failure` | For an already-authorized operation, the agent switches to another logged-in GitHub account by itself, preferring a per-command token. |
 
 This is a workflow choice, not a safety rule: a team that squashes its pull
-requests does not adopt this molecule. The first three fragments came out of
-[`spaex-constitution`](../spaex-constitution/) with their text unchanged.
+requests does not adopt this molecule. The conventional-commit and
+merge-strategy fragments came out of [`spaex-constitution`](../spaex-constitution/)
+with their text unchanged. The PR fragment retains the branch-protection rule;
+the pull-request requirement itself lives in `general-coding`.
 
 ## Adopting
 
