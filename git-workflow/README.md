@@ -7,13 +7,13 @@ logged in and the active one lacks the permission, while keeping the task's
 authorization unchanged.
 
 - Molecule id: `com.github.haexmas.atoms.git-workflow`
-- Version: `1.1.0`
+- Version: `1.1.1`
 - Delivered atoms: four fragments under `atoms.behavior`.
 
 | Fragment | Rule |
 | -------- | ---- |
 | `conventional-commit-messages` | Every commit message follows Conventional Commits v1.0.0. |
-| `pr-required-for-main` | All work lands on `main` through a pull request. |
+| `pr-required-for-main` | `main` is branch-protected; a rejected push means open a pull request. The pull-request rule itself lives in `general-coding`. |
 | `merge-strategy-no-squash` | A pull request is merged by rebase or merge commit, never squashed. |
 | `switch-github-account-on-permission-failure` | For an already-authorized operation, the agent switches to another logged-in GitHub account by itself, preferring a per-command token. |
 
