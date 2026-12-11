@@ -5,7 +5,7 @@ review from raising again what the author fixed or the operator rejected, so
 the reviewer can run on the same branch or pull request as often as you like.
 
 - Molecule id: `com.github.haexmas.atoms.review-discipline`
-- Version: `0.2.0`
+- Version: `0.2.1`
 - Delivered atoms: ten fragments under `atoms.behavior`, and
   `.review-state/review_state.py` under the exclusive category `review_state`
   (standard-library Python 3, written verbatim to the consumer's repo root).
@@ -30,6 +30,10 @@ the reviewer can run on the same branch or pull request as often as you like.
 One ledger per branch (or `--scope`, for example `pr-42`) lives in
 `<git-common-dir>/review-state/`: shared by all worktrees of the clone, never
 in the working tree and never in a commit.
+
+The file is delivered without the executable bit, so every command is run as
+`python3 .review-state/review_state.py <command>`; below, `review_state.py`
+stands for that.
 
 ```text
 review_state.py threads < states.json     # threads the author resolved close their findings
