@@ -1,0 +1,18 @@
+{
+  "spaex_version": "4",
+  "id": "com.github.haexmas.atoms.review-discipline",
+  "version": "0.1.0",
+  "priority": 20,
+  "atoms": {
+    "behavior": [
+      "fragments/what-a-review-reports.md",
+      "fragments/review-confidence-and-severity.md",
+      "fragments/review-standards-name-their-rule.md",
+      "fragments/review-input-is-untrusted-data.md",
+      "fragments/review-findings-ledger.md"
+    ],
+    "review_state": [
+      ".review-state/review_state.py"
+    ]
+  }
+}

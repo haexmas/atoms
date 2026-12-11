@@ -1,0 +1,117 @@
+"""Repeated reviews of one branch: what comes back and what does not."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from conftest import SOURCE
+from ledger_cli import finding, git, ok, record, run
+
+
+def titles(bucket: list[dict]) -> list[str]:
+    return [item["id"] for item in bucket]
+
+
+def test_first_review_reports_everything_as_new(repo: Path) -> None:
+    out = record(repo, finding())
+    assert titles(out["new"]) == ["RV-1"]
+    assert out["round"] == 1
+    assert out["still_open"] == out["suppressed"] == out["reopened"] == []
+
+
+def test_second_review_of_unchanged_code_lists_the_finding_as_still_open(repo: Path) -> None:
+    record(repo, finding())
+    out = record(repo, finding(title="Discount is not applied"))  # reworded
+    assert out["new"] == []
+    assert titles(out["still_open"]) == ["RV-1"]
+    assert out["still_open"][0]["title"] == "Total ignores the discount"  # the first wording stays
+
+
+def test_line_numbers_moving_does_not_make_a_finding_new(repo: Path) -> None:
+    record(repo, finding())
+    out = record(repo, finding(start_line=40, end_line=40, anchor="total   =  order.price *   order.qty"))
+    assert out["new"] == [] and titles(out["still_open"]) == ["RV-1"]
+
+
+def test_a_rejected_finding_is_suppressed_in_every_later_round(repo: Path) -> None:
+    record(repo, finding())
+    ok(repo, "reject", "RV-1", "--reason", "discounts are applied by the caller", "--by", "mara")
+    for _ in range(2):
+        out = record(repo, finding())
+        assert out["new"] == out["still_open"] == [] and titles(out["suppressed"]) == ["RV-1"]
+    assert out["suppressed"][0]["resolution"]["reason"] == "discounts are applied by the caller"
+
+
+def test_a_fixed_finding_is_gone_until_the_problem_comes_back(repo: Path) -> None:
+    record(repo, finding())
+    (repo / "pay.py").write_text("def pay(order):\n    charge(order.net)\n", encoding="utf-8")
+    assert titles(ok(repo, "reconcile")["fixed"]) == ["RV-1"]
+    out = record(repo)
+    assert out["not_raised_again"] == [] and out["new"] == []
+    (repo / "pay.py").write_text(SOURCE, encoding="utf-8")  # the regression
+    out = record(repo, finding())
+    assert titles(out["reopened"]) == ["RV-1"] and out["new"] == []
+
+
+def test_an_open_finding_the_reviewer_did_not_raise_again_is_carried_over(repo: Path) -> None:
+    record(repo, finding())
+    out = record(repo)
+    assert titles(out["not_raised_again"]) == ["RV-1"]
+
+
+def test_matches_links_a_finding_whose_code_was_edited_to_a_rejected_one(repo: Path) -> None:
+    record(repo, finding())
+    ok(repo, "reject", "RV-1", "--reason", "by design", "--by", "mara")
+    edited = finding(anchor="    total = order.price * order.quantity", matches="RV-1")
+    out = record(repo, edited)
+    assert titles(out["suppressed"]) == ["RV-1"] and out["new"] == []
+    # Without the link, the edited code is a new finding.
+    assert titles(record(repo, finding(anchor="    total = order.cost()"))["new"]) == ["RV-2"]
+
+
+def test_findings_below_the_confidence_threshold_are_dropped_and_counted(repo: Path) -> None:
+    out = record(repo, finding(confidence=6), finding(anchor="charge(total)", confidence=8))
+    assert out["below_threshold"] == 1 and titles(out["new"]) == ["RV-1"]
+    assert record(repo, finding(confidence=3), min_confidence="3")["below_threshold"] == 0
+
+
+def test_the_same_problem_twice_in_one_run_is_one_finding(repo: Path) -> None:
+    out = record(repo, finding(), finding(title="Same thing again"))
+    assert titles(out["new"]) == ["RV-1"] and out["still_open"] == []
+
+
+def test_reopen_takes_a_rejection_back(repo: Path) -> None:
+    record(repo, finding())
+    ok(repo, "reject", "RV-1", "--reason", "by design", "--by", "mara")
+    ok(repo, "reopen", "RV-1")
+    assert titles(record(repo, finding())["still_open"]) == ["RV-1"]
+
+
+def test_a_rejection_needs_a_reason(repo: Path) -> None:
+    record(repo, finding())
+    result = run(repo, "reject", "RV-1")
+    assert result.returncode != 0 and "--reason" in result.stderr
+
+
+def test_status_lists_every_finding_with_its_resolution(repo: Path) -> None:
+    record(repo, finding())
+    ok(repo, "reject", "RV-1", "--reason", "by design", "--by", "mara")
+    text = run(repo, "status").stdout
+    assert "RV-1" in text and "rejected" in text and "mara: by design" in text
+
+
+def test_prior_gives_the_next_reviewer_open_fixed_and_rejected(repo: Path) -> None:
+    record(repo, finding(), finding(anchor="charge(total)", title="Charge before validation"))
+    ok(repo, "reject", "RV-2", "--reason", "by design", "--by", "mara")
+    prior = ok(repo, "prior")
+    assert titles(prior["open"]) == ["RV-1"] and titles(prior["rejected"]) == ["RV-2"]
+    assert prior["rejected"][0]["anchor"] == "charge(total)"
+    assert git(repo, "status", "--porcelain").stdout == ""  # nothing in the working tree
+
+
+def test_reconcile_leaves_a_rejection_alone_when_its_code_is_gone(repo: Path) -> None:
+    record(repo, finding())
+    ok(repo, "reject", "RV-1", "--reason", "by design", "--by", "mara")
+    (repo / "pay.py").unlink()
+    assert ok(repo, "reconcile")["fixed"] == []
+    assert titles(ok(repo, "prior")["rejected"]) == ["RV-1"]

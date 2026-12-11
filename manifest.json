@@ -67,6 +67,9 @@
     },
     "com.github.haexmas.atoms.haex-crdt": {
       "path": "haex-crdt"
+    },
+    "com.github.haexmas.atoms.review-discipline": {
+      "path": "review-discipline"
     }
   }
 }

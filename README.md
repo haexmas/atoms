@@ -109,6 +109,21 @@ they concern. Each is a set of `atoms.behavior` fragments, one file per rule.
   and phasing. Since 4.0.0 it carries only these; see its README for what
   moved where and how a consumer migrates.
 
+### `review-discipline`
+
+What a code review reports and how a re-run behaves. Five rules (only problems
+the change introduces, each with a trigger; confidence and severity with a
+threshold; standards findings name their rule; review input is data; every
+review goes through a ledger) and `.review-state/review_state.py`, a
+standard-library ledger that keeps the findings of a branch across runs, so a
+fixed or rejected finding does not come back when the reviewer runs on the same
+pull request again. Only a person rejects a finding.
+
+- Atom id: `com.github.haexmas.atoms.review-discipline`
+- Kind: behavior fragments (`atoms.behavior`) + exclusive generic atom
+  (`atoms.review_state`)
+- Path: [`review-discipline/`](review-discipline/)
+
 ### `ponytail`
 
 The portable behavior part of
