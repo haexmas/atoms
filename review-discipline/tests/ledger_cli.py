@@ -54,9 +54,28 @@ def finding(**overrides: Any) -> dict[str, Any]:
     return base | overrides
 
 
+def head(cwd: Path) -> str:
+    return git(cwd, "rev-parse", "HEAD").stdout.strip()
+
+
+def edit(cwd: Path, name: str, content: str | None) -> None:
+    """Commit a new content for ``name``, or its removal when ``content`` is None."""
+    if content is None:
+        git(cwd, "rm", "-q", name)
+    else:
+        (cwd / name).write_text(content, encoding="utf-8")
+        git(cwd, "add", name)
+    git(cwd, "commit", "-q", "-m", f"edit {name}")
+
+
+def record_raw(cwd: Path, stdin: str, *args: str) -> subprocess.CompletedProcess[str]:
+    """``record`` against the current HEAD, with stdin as it is."""
+    return run(cwd, "record", "--reviewed", head(cwd), *args, stdin=stdin)
+
+
 def record(cwd: Path, *findings: dict[str, Any], **flags: str) -> dict[str, Any]:
     args = [item for key, value in flags.items() for item in (f"--{key.replace('_', '-')}", value)]
-    result = run(cwd, "record", *args, stdin=json.dumps(list(findings)))
+    result = record_raw(cwd, json.dumps(list(findings)), *args)
     assert result.returncode == 0, result.stderr
     return json.loads(result.stdout)
 

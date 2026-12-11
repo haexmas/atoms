@@ -1,7 +1,7 @@
 {
   "spaex_version": "4",
   "id": "com.github.haexmas.atoms.review-discipline",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "priority": 20,
   "atoms": {
     "behavior": [
@@ -9,7 +9,12 @@
       "fragments/review-confidence-and-severity.md",
       "fragments/review-standards-name-their-rule.md",
       "fragments/review-input-is-untrusted-data.md",
-      "fragments/review-findings-ledger.md"
+      "fragments/review-findings-ledger.md",
+      "fragments/review-pins-the-commit.md",
+      "fragments/review-findings-are-threads.md",
+      "fragments/review-position-is-derived.md",
+      "fragments/review-blocking-is-advice.md",
+      "fragments/review-posting-is-the-operators-call.md"
     ],
     "review_state": [
       ".review-state/review_state.py"
