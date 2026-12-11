@@ -38,3 +38,12 @@ def test_the_labels_are_not_in_conflict_with_review_disciplines_severities() -> 
     review = MOLECULE.parent / "review-discipline" / "fragments" / "review-confidence-and-severity.md"
     text = review.read_text(encoding="utf-8")
     assert "severity from 1 to 5" in text  # the scale the mapping above is written for
+
+
+def test_the_eval_suite_is_well_formed() -> None:
+    suite = json.loads((MOLECULE / "evals" / "review-comment-labels.evals.json").read_text(encoding="utf-8"))
+    ids = [case["id"] for case in suite["evals"]]
+    assert ids == sorted(set(ids))
+    for case in suite["evals"]:
+        assert case["prompt"].strip() and case["expected_output"].strip()
+        assert case["expectations"] and all(e.strip() for e in case["expectations"])

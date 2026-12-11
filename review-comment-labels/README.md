@@ -7,7 +7,7 @@ a review reports; this molecule decides how each finding is worded when it is
 posted. Adopt it alone or with `review-discipline`.
 
 - Molecule id: `com.github.haexmas.atoms.review-comment-labels`
-- Version: `0.1.3`
+- Version: `0.1.4`
 - Delivered atoms: two fragments under `atoms.behavior`.
 
 | Fragment | Rule |
@@ -65,6 +65,18 @@ commit SHA of this publisher repository:
 ```
 
 Then run `spaex install`.
+
+## Evals
+
+[`evals/review-comment-labels.evals.json`](evals/review-comment-labels.evals.json)
+holds seven questions with expected behavior, in the `skill-creator` suite
+format (`prompt`, `expected_output`, `expectations`, `weight`). They cover the
+label and decoration for each severity, a lead, a finding with evidence, three
+findings at once and a request for praise. They are meant to run with both
+molecules adopted, since the severity mapping belongs to `review-discipline`.
+Any harness that reads the format can run them; the tests only check that the
+file is well formed. The answers of a small model vary from run to run, so read
+a single score as a signal and not as a gate.
 
 ## Provenance
 
