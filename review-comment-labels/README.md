@@ -22,7 +22,7 @@ maps it to the posted label:
 
 | Severity | Label and decoration |
 | -------- | -------------------- |
-| 1, 2 | `issue (blocking)` |
+| 1, 2 | `issue (blocking)`, unless the reviewer explains why it is non-blocking |
 | 3 | `issue (non-blocking)` |
 | 4 | `nitpick (non-blocking)` |
 | 5 | `suggestion (non-blocking)` |
