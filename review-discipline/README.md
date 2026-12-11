@@ -5,7 +5,7 @@ review from raising again what the author fixed or the operator rejected, so
 the reviewer can run on the same branch or pull request as often as you like.
 
 - Molecule id: `com.github.haexmas.atoms.review-discipline`
-- Version: `0.2.1`
+- Version: `0.2.2`
 - Delivered atoms: ten fragments under `atoms.behavior`, and
   `.review-state/review_state.py` under the exclusive category `review_state`
   (standard-library Python 3, written verbatim to the consumer's repo root).
