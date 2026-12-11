@@ -70,6 +70,9 @@
     },
     "com.github.haexmas.atoms.review-discipline": {
       "path": "review-discipline"
+    },
+    "com.github.haexmas.atoms.review-comment-labels": {
+      "path": "review-comment-labels"
     }
   }
 }
