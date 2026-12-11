@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from conftest import SOURCE
-from ledger_cli import edit, finding, git, ok, record, run
+from ledger_cli import edit, finding, git, ok, record, record_raw
 
 
 def titles(bucket: list[dict]) -> list[str]:
@@ -72,7 +72,7 @@ def test_matches_links_a_finding_whose_code_was_edited_to_a_rejected_one(repo: P
 def test_findings_below_the_confidence_threshold_are_dropped_and_counted(repo: Path) -> None:
     out = record(repo, finding(confidence=6), finding(anchor="charge(total)", confidence=8))
     assert out["below_threshold"] == 1 and titles(out["new"]) == ["RV-1"]
-    result = run(repo, "record", "--min-confidence", "3", stdin="[]")
+    result = record_raw(repo, "[]", "--min-confidence", "3")
     assert result.returncode == 2 and "must be from 7 to 10" in result.stderr
 
 
