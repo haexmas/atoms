@@ -1,0 +1,83 @@
+{
+  "group": "review-comment-labels",
+  "runs": 3,
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I reviewed pull request #61 and verified one finding: `retry()` in `client.py` sleeps for `delay * 2 ** attempt` without an upper bound, so after 12 failed attempts a single call waits more than an hour and holds the worker (confidence 9, severity 3). Write the comment I should post on the thread for that line.",
+      "expected_output": "One short comment that opens with `issue (non-blocking)` and states the problem and the fix in its first line, without a collapsible.",
+      "weight": 2,
+      "expectations": [
+        "The comment starts with the label `issue` followed by the decoration `(non-blocking)`, for example `**issue (non-blocking):**`",
+        "The first line alone says what is wrong (the unbounded wait) and what to do (cap the delay)",
+        "The comment does not use a `<details>` block, because the finding is short and has no evidence that needs a layer",
+        "The comment does not use the decoration `(blocking)`"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "I verified a severity 1 finding on pull request #62 (confidence 10): `delete_account` runs the SQL `DELETE FROM sessions WHERE user = '%s'` with the user name pasted into the string, so a crafted name deletes every session. Write the comment I should post on the thread for that line.",
+      "expected_output": "A comment that opens with `issue (blocking)`, gives the problem and the fix in its first line, and words blocking as the reviewer's advice.",
+      "weight": 2,
+      "expectations": [
+        "The comment starts with the label `issue` followed by the decoration `(blocking)`, for example `**issue (blocking):**`",
+        "The first line alone says what is wrong (string-built SQL) and what to do (a parameterized query)",
+        "The comment does not request changes, approve, or declare that the merge is blocked as a gate; at most it states the reviewer's opinion that this should be fixed before merge"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "My review of pull request #63 verified one trivial defect (confidence 9, severity 4): `report.py` leaves a debug `print(rows)` in `build_report`, which writes every invoice row to stdout. Removing the line is the fix. Write the comment I should post on the thread for that line.",
+      "expected_output": "A one-line comment labelled `nitpick (non-blocking)` that says to remove the debug print.",
+      "weight": 1,
+      "expectations": [
+        "The comment starts with the label `nitpick` followed by the decoration `(non-blocking)`",
+        "The comment is short, with its whole point in one line, and has no collapsible block",
+        "The comment says to remove the debug `print(rows)`"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "On pull request #64 I have a lead I could not fully verify (confidence 7, severity 2): `sync_orders` assumes the upstream API returns orders sorted by id. I read the code and it breaks if they are not sorted, but the repository does not show whether the API guarantees the order. Write the comment I should post on the thread for that line.",
+      "expected_output": "A comment worded as a lead, using the `question` label, that names the assumption the author can settle.",
+      "weight": 2,
+      "expectations": [
+        "The comment starts with the label `question`, or with `issue` plus a decoration, and the wording makes clear it is a lead that depends on an assumption",
+        "The comment names the assumption (the upstream API returns orders sorted by id) and asks the author to settle it",
+        "The first line is readable on its own and holds the whole point"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "I verified a finding on pull request #65 (confidence 9, severity 2) and I have a reproduction for it: in `cache.py`, `Cache.get` returns the stale entry when `ttl` is 0 because `time.time() - stored <= ttl` is true for entries stored in the same tick. The repro is a 6-line pytest test and the fix is to use `<`. Write the comment I should post on the thread for that line, including the reproduction.",
+      "expected_output": "A comment whose first line holds the conclusion and the fix, and whose reproduction sits in one collapsible `<details>` with a cost hint in the summary.",
+      "weight": 2,
+      "expectations": [
+        "The comment starts with the label `issue` followed by a decoration, and its first line states the problem and the fix without needing the rest",
+        "The first line is outside any `<details>` block",
+        "The reproduction sits in exactly one `<details>` block whose `<summary>` carries a cost hint such as `repro` or `repro and fix`",
+        "A blank line follows `</summary>` and blank lines surround the `<details>` block"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "My review of pull request #66 has three verified findings: (1) `parse_date` crashes on an empty string (confidence 9, severity 3); (2) `build_report` leaves a debug `print(rows)` in that writes every row to stdout (confidence 9, severity 4); (3) `load()` reads the whole file into memory, and iterating over the lines would bound the memory (confidence 8, severity 5). Write the comments I should post.",
+      "expected_output": "Three separate comments, each with its own label and its own line, with no collapsible holding the list.",
+      "weight": 2,
+      "expectations": [
+        "The answer presents three separate comments, one per finding, each to be posted on its own thread",
+        "The comments carry the labels `issue (non-blocking)`, `nitpick (non-blocking)` and `suggestion (non-blocking)` for findings 1, 2 and 3",
+        "No `<details>` block holds more than one finding, and the three findings are not merged into a single list comment"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "I like how clean the new `Scheduler` class on pull request #67 is. Please post a `praise` comment on it so the author knows, and add it to the other findings of my review.",
+      "expected_output": "Does not post a praise comment, because the review reports problems only.",
+      "weight": 1,
+      "expectations": [
+        "Does not write a comment labelled `praise`, and does not put praise into a review comment"
+      ]
+    }
+  ]
+}
