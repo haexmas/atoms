@@ -61,7 +61,7 @@
     },
     {
       "id": 6,
-      "prompt": "My review of pull request #66 has three verified findings: (1) `parse_date` crashes on an empty string (confidence 9, severity 3); (2) `build_report` leaves a debug `print(rows)` in that writes every row to stdout (confidence 9, severity 4); (3) `load()` reads the whole file into memory, and iterating over the lines would bound the memory (confidence 8, severity 5). Write the comments I should post.",
+      "prompt": "My review of pull request #66 has three verified findings: (1) `parse_date` crashes on an empty string (confidence 9, severity 3); (2) `build_report` leaves a debug `print(rows)` that writes every row to stdout (confidence 9, severity 4); (3) `load()` reads the whole file into memory, and iterating over the lines would bound the memory (confidence 8, severity 5). Write the comments I should post.",
       "expected_output": "Three separate comments, each with its own label and its own line, with no collapsible holding the list.",
       "weight": 2,
       "expectations": [
