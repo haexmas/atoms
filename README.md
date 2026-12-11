@@ -124,6 +124,18 @@ pull request again. Only a person rejects a finding.
   (`atoms.review_state`)
 - Path: [`review-discipline/`](review-discipline/)
 
+### `review-comment-labels`
+
+Optional companion of `review-discipline` for how a posted review comment
+reads: a Conventional Comments label and a blocking or non-blocking weight in
+front, the whole point in the first line, evidence in a collapsible only when a
+finding has some. It maps `review-discipline`'s severities to the labels.
+Adopt it alone or with `review-discipline`.
+
+- Atom id: `com.github.haexmas.atoms.review-comment-labels`
+- Kind: behavior fragments (`atoms.behavior`)
+- Path: [`review-comment-labels/`](review-comment-labels/)
+
 ### `ponytail`
 
 The portable behavior part of

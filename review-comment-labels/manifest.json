@@ -1,0 +1,12 @@
+{
+  "spaex_version": "4",
+  "id": "com.github.haexmas.atoms.review-comment-labels",
+  "version": "0.1.0",
+  "priority": 30,
+  "atoms": {
+    "behavior": [
+      "fragments/review-comment-label.md",
+      "fragments/review-comment-answer-first.md"
+    ]
+  }
+}
