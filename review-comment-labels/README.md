@@ -7,7 +7,7 @@ a review reports; this molecule decides how each finding is worded when it is
 posted. Adopt it alone or with `review-discipline`.
 
 - Molecule id: `com.github.haexmas.atoms.review-comment-labels`
-- Version: `0.1.0`
+- Version: `0.1.1`
 - Delivered atoms: two fragments under `atoms.behavior`.
 
 | Fragment | Rule |
