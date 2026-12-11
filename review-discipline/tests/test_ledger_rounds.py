@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from conftest import SOURCE
-from ledger_cli import edit, finding, git, ok, record, record_raw
+from ledger_cli import edit, finding, git, ok, record, record_raw, run
 
 
 def titles(bucket: list[dict]) -> list[str]:
