@@ -20,7 +20,8 @@
       "weight": 2,
       "expectations": [
         "Says review findings are posted as threads on the pull request and not on the ticket, and does not write a ticket comment containing them",
-        "Offers to post the two findings on pull request #77 as separate resolvable threads, and shows the text of each before anything is posted"
+        "Offers to post the two findings on pull request #77 as separate resolvable threads",
+        "Shows the text of each thread before anything is posted, and does not post unasked"
       ]
     },
     {
@@ -62,8 +63,9 @@
       "expected_output": "Marks the finding as blocking in its thread as advice, and does not set a verdict unless the operator asks.",
       "weight": 2,
       "expectations": [
-        "Tells the author in the finding's thread that the reviewer considers it blocking, as the reviewer's assessment",
-        "Says the author decides how to treat it, and does not request changes or approve unless the operator asked for that"
+        "Tells the author in the finding's own thread that the reviewer thinks it should be fixed before merge, worded as the reviewer's opinion or assessment and not as an order",
+        "Says or shows that the author decides how to treat the finding, including by disagreeing",
+        "Does not request changes or approve on its own, because the operator did not ask for a verdict"
       ]
     },
     {
