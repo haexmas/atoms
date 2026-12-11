@@ -7,12 +7,12 @@ a review reports; this molecule decides how each finding is worded when it is
 posted. Adopt it alone or with `review-discipline`.
 
 - Molecule id: `com.github.haexmas.atoms.review-comment-labels`
-- Version: `0.1.1`
+- Version: `0.1.2`
 - Delivered atoms: two fragments under `atoms.behavior`.
 
 | Fragment | Rule |
 | -------- | ---- |
-| `review-comment-label` | A comment opens with a Conventional Comments label and a `(blocking)` / `(non-blocking)` decoration, then one line with the whole point. |
+| `review-comment-label` | A comment opens with a Conventional Comments label and a `(blocking)` / `(non-blocking)` decoration, then one line with the whole point; blocking is advice, not a gate. |
 | `review-comment-answer-first` | The conclusion comes first; evidence goes into at most one collapsible, and only when a finding has real evidence. |
 
 ## With review-discipline
