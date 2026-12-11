@@ -7,7 +7,7 @@ a review reports; this molecule decides how each finding is worded when it is
 posted. Adopt it alone or with `review-discipline`.
 
 - Molecule id: `com.github.haexmas.atoms.review-comment-labels`
-- Version: `0.1.4`
+- Version: `0.1.5`
 - Delivered atoms: two fragments under `atoms.behavior`.
 
 | Fragment | Rule |
@@ -29,7 +29,8 @@ maps it to the posted label:
 
 A finding worded as a lead (confidence 7 or 8) may be a `question`. "Blocking"
 stays what `review-discipline` says it is: the reviewer's advice, never a gate.
-`review-discipline` reports problems only, so the list has no `praise` label.
+`review-discipline` reports problems only, so the list has no `praise` label and
+`note` and `thought` are not a way to say something nice.
 
 Example of a posted finding with evidence:
 
