@@ -1,0 +1,108 @@
+"""Findings posted as review threads: the link, the author resolving a thread, and the pinned commit."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from conftest import SOURCE
+from ledger_cli import edit, finding, git, head, ok, record, record_raw, run
+
+
+def threads(cwd: Path, *states: dict) -> dict:
+    result = run(cwd, "threads", stdin=json.dumps(list(states)))
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout)
+
+
+def test_a_thread_is_linked_to_its_finding_and_shows_up_in_later_rounds(repo: Path) -> None:
+    record(repo, finding())
+    assert ok(repo, "link", "RV-1", "--thread", "disc-7")["thread"] == "disc-7"
+    out = record(repo, finding())
+    assert out["still_open"][0]["thread"] == "disc-7"  # already posted: the reviewer does not post it again
+
+
+def test_a_thread_belongs_to_one_finding(repo: Path) -> None:
+    record(repo, finding(), finding(anchor="charge(total)", title="Charge before validation"))
+    ok(repo, "link", "RV-1", "--thread", "disc-7")
+    result = run(repo, "link", "RV-2", "--thread", "disc-7")
+    assert result.returncode == 2 and "RV-1" in result.stderr
+
+
+def test_a_thread_the_author_resolved_with_the_code_unchanged_is_dismissed(repo: Path) -> None:
+    record(repo, finding())
+    ok(repo, "link", "RV-1", "--thread", "disc-7")
+    out = threads(repo, {"thread": "disc-7", "resolved": True, "resolved_by": "mara"})
+    assert [e["id"] for e in out["rejected"]] == ["RV-1"] and out["fixed"] == []
+    assert out["rejected"][0]["resolution"]["by"] == "mara"
+    assert record(repo, finding())["suppressed"][0]["id"] == "RV-1"  # and it stays gone
+
+
+def test_a_thread_resolved_after_the_code_changed_counts_as_fixed(repo: Path) -> None:
+    record(repo, finding())
+    ok(repo, "link", "RV-1", "--thread", "disc-7")
+    edit(repo, "pay.py", "def pay(order):\n    charge(order.net)\n")
+    out = threads(repo, {"thread": "disc-7", "resolved": True})
+    assert [e["id"] for e in out["fixed"]] == ["RV-1"]
+    assert out["fixed"][0]["resolution"]["by"] == "the author"
+
+
+def test_an_unresolved_or_unknown_thread_changes_nothing(repo: Path) -> None:
+    record(repo, finding())
+    ok(repo, "link", "RV-1", "--thread", "disc-7")
+    out = threads(repo, {"thread": "disc-7", "resolved": False}, {"thread": "disc-99", "resolved": True})
+    assert out == {"fixed": [], "rejected": [], "unknown": ["disc-99"]}
+    assert [e["id"] for e in ok(repo, "prior")["open"]] == ["RV-1"]
+
+
+def test_a_resolved_thread_does_not_overwrite_a_decision_already_taken(repo: Path) -> None:
+    record(repo, finding())
+    ok(repo, "link", "RV-1", "--thread", "disc-7")
+    ok(repo, "reject", "RV-1", "--reason", "by design", "--by", "mara")
+    assert threads(repo, {"thread": "disc-7", "resolved": True, "resolved_by": "lee"})["rejected"] == []
+    assert ok(repo, "prior")["rejected"][0]["resolution"]["by"] == "mara"
+
+
+def test_malformed_thread_states_are_refused(repo: Path) -> None:
+    for stdin in ('{"thread": "x"}', '[{"thread": "x"}]', '[{"resolved": true}]', "nope"):
+        assert run(repo, "threads", stdin=stdin).returncode == 2
+
+
+def test_a_review_of_a_commit_that_is_no_longer_head_is_refused(repo: Path) -> None:
+    reviewed = head(repo)
+    edit(repo, "pay.py", SOURCE + "\n# later\n")
+    result = run(repo, "record", "--reviewed", reviewed, stdin=json.dumps([finding()]))
+    assert result.returncode == 2 and "the branch moved" in result.stderr
+    assert ok(repo, "prior")["round"] == 0
+    assert run(repo, "record", "--reviewed", "nonsense", stdin="[]").returncode == 2
+
+
+def test_each_round_remembers_the_commit_it_reviewed(repo: Path) -> None:
+    assert ok(repo, "prior")["head"] is None
+    first = head(repo)
+    assert record(repo, finding())["head"] == first
+    edit(repo, "pay.py", SOURCE + "\n# later\n")
+    record(repo)
+    assert ok(repo, "prior")["head"] == head(repo) != first
+
+
+def test_a_dirty_working_tree_is_refused_by_the_commands_that_read_files(repo: Path) -> None:
+    record(repo, finding())
+    ok(repo, "link", "RV-1", "--thread", "disc-7")
+    (repo / "pay.py").write_text("def pay(order):\n    charge(order.net)\n", encoding="utf-8")
+    for args, stdin in (
+        (("reconcile",), ""),
+        (("record", "--reviewed", head(repo)), "[]"),
+        (("threads",), '[{"thread": "disc-7", "resolved": true}]'),
+    ):
+        result = run(repo, *args, stdin=stdin)
+        assert result.returncode == 2 and "uncommitted changes" in result.stderr, args
+    assert ok(repo, "prior")["round"] == 1  # nothing was written
+    assert [e["id"] for e in ok(repo, "reconcile", "--allow-dirty")["fixed"]] == ["RV-1"]
+
+
+def test_untracked_files_do_not_count_as_a_dirty_tree(repo: Path) -> None:
+    (repo / "notes.txt").write_text("scratch\n", encoding="utf-8")
+    assert git(repo, "status", "--porcelain").stdout != ""
+    assert record(repo)["round"] == 1
+    assert record_raw(repo, "[]").returncode == 0

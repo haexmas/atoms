@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from conftest import SOURCE
-from ledger_cli import finding, git, ok, record, run
+from ledger_cli import edit, finding, git, ok, record, run
 
 
 def titles(bucket: list[dict]) -> list[str]:
@@ -44,11 +44,11 @@ def test_a_rejected_finding_is_suppressed_in_every_later_round(repo: Path) -> No
 
 def test_a_fixed_finding_is_gone_until_the_problem_comes_back(repo: Path) -> None:
     record(repo, finding())
-    (repo / "pay.py").write_text("def pay(order):\n    charge(order.net)\n", encoding="utf-8")
+    edit(repo, "pay.py", "def pay(order):\n    charge(order.net)\n")
     assert titles(ok(repo, "reconcile")["fixed"]) == ["RV-1"]
     out = record(repo)
     assert out["not_raised_again"] == [] and out["new"] == []
-    (repo / "pay.py").write_text(SOURCE, encoding="utf-8")  # the regression
+    edit(repo, "pay.py", SOURCE)  # the regression
     out = record(repo, finding())
     assert titles(out["reopened"]) == ["RV-1"] and out["new"] == []
 
@@ -72,7 +72,8 @@ def test_matches_links_a_finding_whose_code_was_edited_to_a_rejected_one(repo: P
 def test_findings_below_the_confidence_threshold_are_dropped_and_counted(repo: Path) -> None:
     out = record(repo, finding(confidence=6), finding(anchor="charge(total)", confidence=8))
     assert out["below_threshold"] == 1 and titles(out["new"]) == ["RV-1"]
-    assert record(repo, finding(confidence=3), min_confidence="3")["below_threshold"] == 0
+    result = run(repo, "record", "--min-confidence", "3", stdin="[]")
+    assert result.returncode == 2 and "must be from 7 to 10" in result.stderr
 
 
 def test_the_same_problem_twice_in_one_run_is_one_finding(repo: Path) -> None:
@@ -112,6 +113,6 @@ def test_prior_gives_the_next_reviewer_open_fixed_and_rejected(repo: Path) -> No
 def test_reconcile_leaves_a_rejection_alone_when_its_code_is_gone(repo: Path) -> None:
     record(repo, finding())
     ok(repo, "reject", "RV-1", "--reason", "by design", "--by", "mara")
-    (repo / "pay.py").unlink()
+    edit(repo, "pay.py", None)
     assert ok(repo, "reconcile")["fixed"] == []
     assert titles(ok(repo, "prior")["rejected"]) == ["RV-1"]

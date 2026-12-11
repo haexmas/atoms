@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 import pytest
-from ledger_cli import finding, git, ok, record, run
+from ledger_cli import finding, git, ok, record, record_raw, run
 
 
 def test_the_ledger_is_shared_by_all_worktrees_and_stays_out_of_the_working_tree(
@@ -69,27 +69,28 @@ def test_a_corrupt_ledger_is_an_error_not_a_fresh_start(repo: Path) -> None:
         {"tag": "style"},
         {"start_line": 0},
         {"start_line": 5, "end_line": 2},
+        {"end_line": True},
         {"title": ""},
     ],
 )
 def test_malformed_findings_are_refused_and_change_nothing(repo: Path, override: dict) -> None:
-    result = run(repo, "record", stdin=json.dumps([finding(**override)]))
+    result = record_raw(repo, json.dumps([finding(**override)]))
     assert result.returncode == 2 and result.stderr.startswith("review-state:")
     assert ok(repo, "prior")["round"] == 0
 
 
 def test_stdin_that_is_not_a_json_array_is_refused(repo: Path) -> None:
-    assert run(repo, "record", stdin="{}").returncode == 2
-    assert run(repo, "record", stdin="nope").returncode == 2
+    assert record_raw(repo, "{}").returncode == 2
+    assert record_raw(repo, "nope").returncode == 2
 
 
 def test_an_unknown_matches_id_is_refused_instead_of_creating_a_duplicate(repo: Path) -> None:
-    result = run(repo, "record", stdin=json.dumps([finding(matches="RV-9")]))
+    result = record_raw(repo, json.dumps([finding(matches="RV-9")]))
     assert result.returncode == 2 and "RV-9" in result.stderr
 
 
 def test_a_symlink_out_of_the_repository_is_not_read(repo: Path, tmp_path: Path) -> None:
     (tmp_path / "secret.txt").write_text("total = order.price * order.qty\n", encoding="utf-8")
     (repo / "link.py").symlink_to(tmp_path / "secret.txt")
-    result = run(repo, "record", stdin=json.dumps([finding(file="link.py")]))
+    result = record_raw(repo, json.dumps([finding(file="link.py")]))
     assert result.returncode == 2 and "leaves the repository" in result.stderr
