@@ -27,6 +27,8 @@ def check_message(tmp_path: Path, message: str) -> subprocess.CompletedProcess[s
     "line",
     [
         "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+        "Co-authored-by: Codex <noreply@openai.com>",
+        "Co-authored-by: Helper <claude@anthropic.com>",
         "Co-authored-by: Copilot <175728472+Copilot@users.noreply.github.com>",
         "Co-authored-by: Cursor <cursoragent@users.noreply.github.com>",
         "🤖 Generated with [Claude Code](https://claude.com/claude-code)",
@@ -51,6 +53,9 @@ def test_agent_attribution_is_rejected(tmp_path: Path, line: str) -> None:
         "fix: a thing\n\nCo-authored-by: Ada Lovelace <ada@example.invalid>\n",
         "fix: a thing\n\nCo-authored-by: Devin Smith <devin@example.invalid>\n",
         "fix: a thing\n\nCo-authored-by: Claude Lee <claude.lee@example.invalid>\n",
+        # Staff of a vendor are human co-authors; only its no-reply or tool mailboxes are agents.
+        "fix: a thing\n\nCo-authored-by: Alice Example <alice@openai.com>\n",
+        "fix: a thing\n\nCo-authored-by: Bob Example <bob@anthropic.com>\n",
         "feat(speckit): add the claude integration\n",
         "fix: keep the cursor position\n\nGenerated code is excluded from the check.\n",
         # ``git commit -v``: the diff below the scissors line is not the message.

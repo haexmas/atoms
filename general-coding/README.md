@@ -3,7 +3,7 @@
 Behavior atom for language-agnostic coding guidance.
 
 - Atom id: `com.github.haexmas.atoms.general-coding`
-- Version: `0.6.2`
+- Version: `0.6.3`
 - Delivered atom: `general-coding.md` under `atoms.behavior`
 
 The atom covers repository-local worktrees, pull requests as the only way

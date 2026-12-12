@@ -6,6 +6,7 @@ these cases pin where that masking starts and stops.
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 import pytest
@@ -72,3 +73,31 @@ def test_javascript_test_script_with_its_own_naming_passes(repo: Path) -> None:
     result = run_check(repo)
 
     assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.parametrize("operator", ["++", "--"])
+def test_division_after_a_postfix_operator_does_not_expose_a_comment(
+    repo: Path, operator: str
+) -> None:
+    # The slash after `i++` divides; read as a regex it would end at the `//` of the comment.
+    (repo / "ratio.ts").write_text(
+        f"export const ratio = (i: number) => i{operator} / 2; // import.meta.vitest is no test\n",
+        encoding="utf-8",
+    )
+    git(repo, "add", ".")
+
+    result = run_check(repo)
+
+    assert result.returncode == 0, result.stdout
+
+
+def test_many_divisions_after_calls_are_masked_in_linear_time(repo: Path) -> None:
+    (repo / "divide.ts").write_text("f(x) / y;\n" * 20_000, encoding="utf-8")
+    git(repo, "add", ".")
+
+    started = time.monotonic()
+    result = run_check(repo)
+
+    assert result.returncode in (0, 1), result.stdout
+    # Searching the whole preceding file for every slash took minutes here.
+    assert time.monotonic() - started < 30
