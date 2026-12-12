@@ -27,9 +27,10 @@ into `haex-vault`, whose existing `.gitignore` — including its `.env` and
 first install; v0.1.0 shipped this bug.) Add `.direnv/` to your own
 `.gitignore` once, by hand, instead.
 The one exception is the untracked `.envrc.local` the delivered `.envrc`
-sources: the `install_hook` appends `.envrc.local` to `.gitignore` when no
-equivalent rule is there yet, once and without touching any other line, so a
-token kept in that file cannot be staged by `git add .`.
+sources: the `install_hook` checks Git's effective ignore rules and appends
+`.envrc.local` to `.gitignore` if the file is not already ignored, without
+touching any other line, so a token kept in that file cannot be staged by
+`git add .`.
 
 ## How it composes with other molecules
 

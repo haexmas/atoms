@@ -15,6 +15,7 @@ spaex should not attempt unattended.
 from __future__ import annotations
 
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -24,11 +25,25 @@ _EQUIVALENT_LINES = {".envrc.local", "/.envrc.local", ".envrc.*", "/.envrc.*", "
 
 
 def _ensure_gitignore_line(repo_root: Path) -> None:
-    """Append ``.envrc.local`` to ``.gitignore`` unless an equivalent line exists."""
+    """Keep ``.envrc.local`` out of Git without rewriting existing ignore rules."""
     gitignore = repo_root / ".gitignore"
     text = gitignore.read_text(encoding="utf-8") if gitignore.exists() else ""
-    if _EQUIVALENT_LINES & {line.strip() for line in text.splitlines()}:
-        return
+    has_equivalent_rule = bool(_EQUIVALENT_LINES & {line.strip() for line in text.splitlines()})
+    git_dir = repo_root / ".git"
+    if has_equivalent_rule:
+        if not (git_dir.is_dir() or git_dir.is_file()):
+            return
+        try:
+            ignored = subprocess.run(
+                ["git", "check-ignore", "--quiet", "--no-index", "--", _IGNORED_LINE],
+                cwd=repo_root,
+                check=False,
+                capture_output=True,
+            )
+        except OSError:
+            ignored = None
+        if ignored is not None and ignored.returncode == 0:
+            return
     separator = "" if not text or text.endswith("\n") else "\n"
     gitignore.write_text(f"{text}{separator}{_IGNORED_LINE}\n", encoding="utf-8")
 
