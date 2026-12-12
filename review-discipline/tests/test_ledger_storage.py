@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 
@@ -23,6 +24,14 @@ def test_each_branch_has_its_own_ledger(repo: Path, worktree: Path) -> None:
     record(worktree, finding())
     assert record(repo, finding())["new"][0]["id"] == "RV-1"  # main starts empty
     assert ok(worktree, "prior")["round"] == 1
+
+
+def test_concurrent_mutations_do_not_lose_ledger_updates(repo: Path) -> None:
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(lambda _: record(repo, finding()), range(8)))
+    ledger = ok(repo, "prior")
+    assert ledger["round"] == 8
+    assert ledger["open"][0]["seen"] == 8
 
 
 def test_branch_names_that_differ_only_in_punctuation_do_not_share_a_ledger(repo: Path) -> None:

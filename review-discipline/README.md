@@ -5,10 +5,13 @@ review from raising again what the author fixed or the operator rejected, so
 the reviewer can run on the same branch or pull request as often as you like.
 
 - Molecule id: `com.github.haexmas.atoms.review-discipline`
-- Version: `0.2.5`
+- Version: `0.2.6`
 - Delivered atoms: ten fragments under `atoms.behavior`, and
-  `.review-state/review_state.py` under the exclusive category `review_state`
-  (standard-library Python 3.11 or later, written verbatim to the consumer's repo root; wrapped at 100 columns, marked `# fmt: off` so a consumer's formatter leaves it alone, and clean under `ruff` and `mypy --strict`).
+  `.review-state/review_state.py` plus its `.review-state/ledger_lock.py` helper
+  under the exclusive category `review_state` (standard-library Python 3.11 or
+  later, written verbatim to the consumer's repo root; the main script is wrapped
+  at 100 columns, marked `# fmt: off` so a consumer's formatter leaves it alone,
+  and clean under `ruff` and `mypy --strict`).
 
 ## Rules
 
