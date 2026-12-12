@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -16,9 +17,19 @@ def run_install(repo: Path) -> None:
     subprocess.run(
         [sys.executable, str(INSTALL_SCRIPT)],
         cwd=repo,
+        env={**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull},
         capture_output=True,
         text=True,
         check=False,
+    )
+
+
+def init_git(repo: Path) -> None:
+    subprocess.run(
+        ["git", "init", "-q"],
+        cwd=repo,
+        env={**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull},
+        check=True,
     )
 
 
@@ -47,3 +58,25 @@ def test_an_equivalent_rule_is_left_alone(tmp_path: Path, line: str) -> None:
     run_install(tmp_path)
 
     assert (tmp_path / ".gitignore").read_text(encoding="utf-8") == f"target/\n{line}\n"
+
+
+def test_a_later_negation_does_not_leave_the_local_envrc_unignored(tmp_path: Path) -> None:
+    init_git(tmp_path)
+    (tmp_path / ".gitignore").write_text("*.local\n!.envrc.local\n", encoding="utf-8")
+
+    run_install(tmp_path)
+
+    assert (tmp_path / ".gitignore").read_text(encoding="utf-8") == (
+        "*.local\n!.envrc.local\n.envrc.local\n"
+    )
+
+
+def test_leading_whitespace_does_not_count_as_an_ignore_rule(tmp_path: Path) -> None:
+    init_git(tmp_path)
+    (tmp_path / ".gitignore").write_text(" .envrc.local\n", encoding="utf-8")
+
+    run_install(tmp_path)
+
+    assert (tmp_path / ".gitignore").read_text(encoding="utf-8") == (
+        " .envrc.local\n.envrc.local\n"
+    )

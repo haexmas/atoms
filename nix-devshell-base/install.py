@@ -28,7 +28,7 @@ def _ensure_gitignore_line(repo_root: Path) -> None:
     """Keep ``.envrc.local`` out of Git without rewriting existing ignore rules."""
     gitignore = repo_root / ".gitignore"
     text = gitignore.read_text(encoding="utf-8") if gitignore.exists() else ""
-    has_equivalent_rule = bool(_EQUIVALENT_LINES & {line.strip() for line in text.splitlines()})
+    has_equivalent_rule = bool(_EQUIVALENT_LINES & {line.rstrip() for line in text.splitlines()})
     git_dir = repo_root / ".git"
     if has_equivalent_rule:
         if not (git_dir.is_dir() or git_dir.is_file()):

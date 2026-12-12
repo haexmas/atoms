@@ -91,6 +91,21 @@ def test_division_after_a_postfix_operator_does_not_expose_a_comment(
     assert result.returncode == 0, result.stdout
 
 
+def test_for_await_allows_unbounded_whitespace_before_its_keyword(repo: Path) -> None:
+    whitespace = " " * 40
+    (repo / "async-loop.ts").write_text(
+        "export async function check(values: AsyncIterable<string>) {\n"
+        f"  for{whitespace}await (const value of values) /import.meta.vitest/.test(value)\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    git(repo, "add", ".")
+
+    result = run_check(repo)
+
+    assert result.returncode == 0, result.stdout
+
+
 def test_many_divisions_after_calls_are_masked_in_linear_time(repo: Path) -> None:
     (repo / "divide.ts").write_text("f(x) / y;\n" * 20_000, encoding="utf-8")
     git(repo, "add", ".")

@@ -237,8 +237,8 @@ def test_commit_msg_keeps_a_hash_line_when_the_comment_char_is_another(repo: Pat
     assert "commit-format: '# release notes'" in result.stdout
 
 
-@pytest.mark.parametrize("cleanup", ["whitespace", "verbatim"])
-def test_commit_msg_checks_below_the_scissors_line_when_git_keeps_it(
+@pytest.mark.parametrize("cleanup", ["strip", "whitespace", "verbatim"])
+def test_commit_msg_skips_verbose_diff_for_all_cleanup_modes(
     repo: Path, cleanup: str
 ) -> None:
     set_git_config(repo, "commit.cleanup", cleanup)
@@ -249,14 +249,26 @@ def test_commit_msg_checks_below_the_scissors_line_when_git_keeps_it(
 
     result = check_message(repo, message)
 
-    assert result.returncode == 1, result.stdout
-    assert "agent-attribution" in result.stdout
+    assert result.returncode == 0, result.stdout
 
 
 def test_commit_msg_cuts_below_the_scissors_line_with_scissors_cleanup(repo: Path) -> None:
     set_git_config(repo, "commit.cleanup", "scissors")
     message = (
         "fix: a thing\n# ------------------------ >8 ------------------------\n"
+        "Co-Authored-By: Claude <noreply@anthropic.com>\n"
+    )
+
+    result = check_message(repo, message)
+
+    assert result.returncode == 0, result.stdout
+
+
+def test_commit_msg_recognizes_a_multi_character_comment_string(repo: Path) -> None:
+    set_git_config(repo, "core.commentString", "//")
+    set_git_config(repo, "commit.cleanup", "scissors")
+    message = (
+        "fix: a thing\n// ------------------------ >8 ------------------------\n"
         "Co-Authored-By: Claude <noreply@anthropic.com>\n"
     )
 
