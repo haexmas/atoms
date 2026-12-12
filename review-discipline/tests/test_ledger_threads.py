@@ -47,6 +47,19 @@ def test_a_thread_resolved_after_the_code_changed_counts_as_fixed(repo: Path) ->
     assert out["fixed"][0]["resolution"]["by"] == "the author"
 
 
+def test_a_reopened_finding_does_not_reuse_its_old_resolved_thread(repo: Path) -> None:
+    record(repo, finding())
+    ok(repo, "link", "RV-1", "--thread", "disc-7")
+    edit(repo, "pay.py", "def pay(order):\n    charge(order.net)\n")
+    ok(repo, "fix", "RV-1")
+    edit(repo, "pay.py", SOURCE)
+    reopened = record(repo, finding())["reopened"][0]
+    assert reopened["thread"] is None and reopened["resolution"] is None
+    out = threads(repo, {"thread": "disc-7", "resolved": True})
+    assert out == {"fixed": [], "rejected": [], "unknown": ["disc-7"]}
+    assert [entry["id"] for entry in ok(repo, "prior")["open"]] == ["RV-1"]
+
+
 def test_an_unresolved_or_unknown_thread_changes_nothing(repo: Path) -> None:
     record(repo, finding())
     ok(repo, "link", "RV-1", "--thread", "disc-7")
@@ -98,7 +111,7 @@ def test_a_dirty_working_tree_is_refused_by_the_commands_that_read_files(repo: P
         result = run(repo, *args, stdin=stdin)
         assert result.returncode == 2 and "uncommitted changes" in result.stderr, args
     assert ok(repo, "prior")["round"] == 1  # nothing was written
-    assert [e["id"] for e in ok(repo, "reconcile", "--allow-dirty")["fixed"]] == ["RV-1"]
+    assert [e["id"] for e in ok(repo, "reconcile", "--allow-dirty")["needs_review"]] == ["RV-1"]
 
 
 def test_untracked_files_do_not_count_as_a_dirty_tree(repo: Path) -> None:
