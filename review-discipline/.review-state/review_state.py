@@ -28,6 +28,9 @@ lines it concerns, compared with whitespace and blank lines ignored. The line
 numbers and the wording may change between runs; the anchor decides.
 """
 
+# Wrapped at 100 columns and left alone by formatters: this file is delivered into
+# repositories whose ruff is configured for 88, 100 or other line lengths.
+# fmt: off
 from __future__ import annotations
 
 import argparse

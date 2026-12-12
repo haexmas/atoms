@@ -49,3 +49,8 @@ def test_the_delivered_script_stays_within_a_consumers_line_length() -> None:
     script = MOLECULE / ".review-state" / "review_state.py"
     too_long = [n for n, line in enumerate(script.read_text(encoding="utf-8").splitlines(), 1) if len(line) > 100]
     assert not too_long, too_long
+
+
+def test_the_delivered_script_is_left_alone_by_formatters() -> None:
+    script = MOLECULE / ".review-state" / "review_state.py"
+    assert "\n# fmt: off\n" in script.read_text(encoding="utf-8")
