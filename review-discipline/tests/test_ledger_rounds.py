@@ -21,7 +21,7 @@ def test_first_review_reports_everything_as_new(repo: Path) -> None:
 
 def test_second_review_of_unchanged_code_lists_the_finding_as_still_open(repo: Path) -> None:
     record(repo, finding())
-    out = record(repo, finding(title="Discount is not applied"))  # reworded
+    out = record(repo, finding())
     assert out["new"] == []
     assert titles(out["still_open"]) == ["RV-1"]
     assert out["still_open"][0]["title"] == "Total ignores the discount"  # the first wording stays
@@ -45,7 +45,9 @@ def test_a_rejected_finding_is_suppressed_in_every_later_round(repo: Path) -> No
 def test_a_fixed_finding_is_gone_until_the_problem_comes_back(repo: Path) -> None:
     record(repo, finding())
     edit(repo, "pay.py", "def pay(order):\n    charge(order.net)\n")
-    assert titles(ok(repo, "reconcile")["fixed"]) == ["RV-1"]
+    assert titles(ok(repo, "reconcile")["needs_review"]) == ["RV-1"]
+    assert titles(ok(repo, "prior")["open"]) == ["RV-1"]
+    ok(repo, "fix", "RV-1")
     out = record(repo)
     assert out["not_raised_again"] == [] and out["new"] == []
     edit(repo, "pay.py", SOURCE)  # the regression
@@ -67,6 +69,7 @@ def test_matches_links_a_finding_whose_code_was_edited_to_a_rejected_one(repo: P
     assert titles(out["suppressed"]) == ["RV-1"] and out["new"] == []
     # Without the link, the edited code is a new finding.
     assert titles(record(repo, finding(anchor="    total = order.cost()"))["new"]) == ["RV-2"]
+    assert titles(record(repo, finding())["suppressed"]) == ["RV-1"]
 
 
 def test_findings_below_the_confidence_threshold_are_dropped_and_counted(repo: Path) -> None:
@@ -77,8 +80,17 @@ def test_findings_below_the_confidence_threshold_are_dropped_and_counted(repo: P
 
 
 def test_the_same_problem_twice_in_one_run_is_one_finding(repo: Path) -> None:
-    out = record(repo, finding(), finding(title="Same thing again"))
+    out = record(repo, finding(), finding())
     assert titles(out["new"]) == ["RV-1"] and out["still_open"] == []
+
+
+def test_independent_findings_at_the_same_anchor_are_kept(repo: Path) -> None:
+    out = record(
+        repo,
+        finding(),
+        finding(title="Missing validation", details="Invalid quantities are accepted."),
+    )
+    assert titles(out["new"]) == ["RV-1", "RV-2"]
 
 
 def test_reopen_takes_a_rejection_back(repo: Path) -> None:
@@ -86,6 +98,14 @@ def test_reopen_takes_a_rejection_back(repo: Path) -> None:
     ok(repo, "reject", "RV-1", "--reason", "by design", "--by", "mara")
     ok(repo, "reopen", "RV-1")
     assert titles(record(repo, finding())["still_open"]) == ["RV-1"]
+
+
+def test_reopening_a_fixed_finding_clears_its_resolution_and_thread(repo: Path) -> None:
+    record(repo, finding())
+    ok(repo, "link", "RV-1", "--thread", "disc-7")
+    ok(repo, "fix", "RV-1")
+    reopened = record(repo, finding())["reopened"][0]
+    assert reopened["resolution"] is None and reopened["thread"] is None
 
 
 def test_a_rejection_needs_a_reason(repo: Path) -> None:
@@ -114,5 +134,5 @@ def test_reconcile_leaves_a_rejection_alone_when_its_code_is_gone(repo: Path) ->
     record(repo, finding())
     ok(repo, "reject", "RV-1", "--reason", "by design", "--by", "mara")
     edit(repo, "pay.py", None)
-    assert ok(repo, "reconcile")["fixed"] == []
+    assert ok(repo, "reconcile")["needs_review"] == []
     assert titles(ok(repo, "prior")["rejected"]) == ["RV-1"]

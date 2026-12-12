@@ -79,6 +79,13 @@ def test_malformed_findings_are_refused_and_change_nothing(repo: Path, override:
     assert ok(repo, "prior")["round"] == 0
 
 
+def test_findings_cannot_anchor_to_untracked_files(repo: Path) -> None:
+    (repo / "scratch.py").write_text("value = 1\n", encoding="utf-8")
+    result = record_raw(repo, json.dumps([finding(file="scratch.py", anchor="value = 1")]))
+    assert result.returncode == 2 and "anchors must refer to a tracked file" in result.stderr
+    assert ok(repo, "prior")["round"] == 0
+
+
 def test_stdin_that_is_not_a_json_array_is_refused(repo: Path) -> None:
     assert record_raw(repo, "{}").returncode == 2
     assert record_raw(repo, "nope").returncode == 2
