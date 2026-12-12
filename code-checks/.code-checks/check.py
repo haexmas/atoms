@@ -111,7 +111,7 @@ def _js_regex_after_control_header(data: bytes, index: int) -> bool:
         if depth == 0:
             keyword_end = _end_before_space(data, position)
             for_end = _end_before_space(data, keyword_end - 5)
-            start = max(0, for_end - 3) if data[keyword_end - 5:keyword_end] == b"await" else max(0, keyword_end - 32)
+            start = max(0, for_end - 4) if data[keyword_end - 5:keyword_end] == b"await" else max(0, keyword_end - 32)
             return _JS_CONTROL_HEADER.search(data, start, keyword_end) is not None
     return False
 
