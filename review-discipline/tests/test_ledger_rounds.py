@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import importlib.util
 from pathlib import Path
 
 from conftest import SOURCE
-from ledger_cli import edit, finding, git, ok, record, record_raw, run
+from ledger_cli import SCRIPT, edit, finding, git, head, ok, record, record_raw, run
 
 
 def titles(bucket: list[dict]) -> list[str]:
@@ -77,6 +78,22 @@ def test_findings_below_the_confidence_threshold_are_dropped_and_counted(repo: P
     assert out["below_threshold"] == 1 and titles(out["new"]) == ["RV-1"]
     result = record_raw(repo, "[]", "--min-confidence", "3")
     assert result.returncode == 2 and "must be from 7 to 10" in result.stderr
+
+
+def test_record_rejects_a_branch_move_while_reading_findings(repo: Path, monkeypatch) -> None:
+    spec = importlib.util.spec_from_file_location("review_state", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    monkeypatch.syspath_prepend(str(SCRIPT.parent))
+    spec.loader.exec_module(module)
+    monkeypatch.chdir(repo)
+    monkeypatch.setattr(
+        module,
+        "_stdin_json",
+        lambda: (edit(repo, "pay.py", "def pay(order):\n    charge(order.net)\n") or [finding()]),
+    )
+    result = module.main(["record", "--scope", "race", "--reviewed", head(repo)])
+    assert result == 2
+    assert ok(repo, "prior", "--scope", "race")["round"] == 0
 
 
 def test_the_same_problem_twice_in_one_run_is_one_finding(repo: Path) -> None:
