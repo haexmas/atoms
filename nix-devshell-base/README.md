@@ -4,12 +4,13 @@ Delivers a reproducible `nix develop`/`direnv` devShell to the consumer
 repo root: `flake.nix` and `.envrc`.
 
 - Atom id: `com.github.haexmas.atoms.nix-devshell-base`
-- Version: `0.11.0`
+- Version: `0.11.1`
 - Delivered atoms: `flake.nix`, `.envrc` under `atoms.dev_environment` —
   an *exclusive* generic atom category (spaex Spec 027): materialized
   verbatim at the consumer repo root, owned by this one molecule, and
   removed again by `spaex remove`.
-- `install_hook` (warn-only): checks `nix` is on `PATH` after install and
+- `install_hook` (warn-only): adds `.envrc.local` to `.gitignore` if it is
+  not ignored yet, then checks `nix` is on `PATH` after install and
   prints an actionable hint if not. Never installs Nix itself — that
   needs interactive root access spaex should not attempt unattended.
 
@@ -25,6 +26,10 @@ into `haex-vault`, whose existing `.gitignore` — including its `.env` and
 `.claude/` credential-safety rules — was clobbered down to one line on
 first install; v0.1.0 shipped this bug.) Add `.direnv/` to your own
 `.gitignore` once, by hand, instead.
+The one exception is the untracked `.envrc.local` the delivered `.envrc`
+sources: the `install_hook` appends `.envrc.local` to `.gitignore` when no
+equivalent rule is there yet, once and without touching any other line, so a
+token kept in that file cannot be staged by `git add .`.
 
 ## How it composes with other molecules
 
