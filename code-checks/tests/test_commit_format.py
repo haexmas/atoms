@@ -277,6 +277,20 @@ def test_commit_msg_recognizes_a_multi_character_comment_string(repo: Path) -> N
     assert result.returncode == 0, result.stdout
 
 
+def test_commit_msg_keeps_attribution_below_a_nonmatching_scissors_prefix(repo: Path) -> None:
+    set_git_config(repo, "core.commentChar", ";")
+    set_git_config(repo, "commit.cleanup", "scissors")
+    message = (
+        "fix: a thing\n# ------------------------ >8 ------------------------\n"
+        "Co-Authored-By: Claude <noreply@anthropic.com>\n"
+    )
+
+    result = check_message(repo, message)
+
+    assert result.returncode == 1, result.stdout
+    assert "agent-attribution" in result.stdout
+
+
 def test_commits_with_an_unknown_range_is_a_checker_error(repo: Path) -> None:
     result = run_check(repo, "--commits", "no-such-ref..HEAD")
 
