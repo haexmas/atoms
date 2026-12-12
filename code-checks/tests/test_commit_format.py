@@ -29,6 +29,10 @@ def check_message(repo: Path, message: str):
     return run_check(repo, "--commit-msg", str(path))
 
 
+def set_git_config(repo: Path, key: str, value: str) -> None:
+    git(repo, "config", key, value)
+
+
 def commit(repo: Path, message: str) -> None:
     git(repo, "commit", "-q", "--allow-empty", "-m", message)
 
@@ -212,6 +216,53 @@ def test_commits_checks_a_trailer_below_a_stored_scissors_line(repo: Path) -> No
 
     assert result.returncode == 1, result.stdout
     assert "agent-attribution" in result.stdout
+
+
+def test_commit_msg_skips_comment_lines_of_the_configured_comment_char(repo: Path) -> None:
+    enable(repo)
+    set_git_config(repo, "core.commentChar", ";")
+
+    result = check_message(repo, "; editor comment\n\nfeat: x\n")
+
+    assert result.returncode == 0, result.stdout
+
+
+def test_commit_msg_keeps_a_hash_line_when_the_comment_char_is_another(repo: Path) -> None:
+    enable(repo)
+    set_git_config(repo, "core.commentChar", ";")
+
+    result = check_message(repo, "# release notes\n\nfeat: x\n")
+
+    assert result.returncode == 1, result.stdout
+    assert "commit-format: '# release notes'" in result.stdout
+
+
+@pytest.mark.parametrize("cleanup", ["whitespace", "verbatim"])
+def test_commit_msg_checks_below_the_scissors_line_when_git_keeps_it(
+    repo: Path, cleanup: str
+) -> None:
+    set_git_config(repo, "commit.cleanup", cleanup)
+    message = (
+        "fix: a thing\n# ------------------------ >8 ------------------------\n"
+        "Co-Authored-By: Claude <noreply@anthropic.com>\n"
+    )
+
+    result = check_message(repo, message)
+
+    assert result.returncode == 1, result.stdout
+    assert "agent-attribution" in result.stdout
+
+
+def test_commit_msg_cuts_below_the_scissors_line_with_scissors_cleanup(repo: Path) -> None:
+    set_git_config(repo, "commit.cleanup", "scissors")
+    message = (
+        "fix: a thing\n# ------------------------ >8 ------------------------\n"
+        "Co-Authored-By: Claude <noreply@anthropic.com>\n"
+    )
+
+    result = check_message(repo, message)
+
+    assert result.returncode == 0, result.stdout
 
 
 def test_commits_with_an_unknown_range_is_a_checker_error(repo: Path) -> None:
