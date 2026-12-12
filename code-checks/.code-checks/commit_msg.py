@@ -35,8 +35,8 @@ _CO_AUTHOR = re.compile(
 _GENERATED_ATTRIBUTION = re.compile(
     rf"\bgenerated[ \t]+(?:with|by)\b.*\b{_AGENT}", re.IGNORECASE
 )
-# Git prefixes the verbose-commit scissors line with core.commentChar.
-_SCISSORS = re.compile(r"(?m)^. ------------------------ >8 ------------------------[ \t]*$")
+# Git prefixes the verbose-commit scissors line with core.commentChar/commentString.
+_SCISSORS = " ------------------------ >8 ------------------------"
 
 # Conventional Commits v1.0.0 with the standard types: ``type(scope)!: description``.
 _HEADER = re.compile(
@@ -145,7 +145,8 @@ def message_findings(
     """
     strip_comments = not stored and cleanup in ("default", "strip")
     if not stored and cleanup in ("default", "scissors"):
-        message = _SCISSORS.split(message, maxsplit=1)[0]
+        scissors = re.compile(rf"(?m)^{re.escape(comment + _SCISSORS)}[ \t]*$")
+        message = scissors.split(message, maxsplit=1)[0]
     findings = (
         _format_findings(
             message, autosquash=autosquash, strip_comments=strip_comments, comment=comment
