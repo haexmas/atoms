@@ -5,10 +5,10 @@
     "fragments": {
       "com.github.haexmas.atoms.coding-guideline-python/python": "b9f74250e684754fa371095fd0d8f47ae7896e9db2f83a605e215eb593ece2b1",
       "com.github.haexmas.atoms.coding-guideline-python/python-testing": "0f62b93adadacac1d438e2018e46def8acab4a55b466e7d8679d87fdbffc6e99",
-      "com.github.haexmas.atoms.general-coding/general-coding": "18d30be33aa34af5971fe3853a31f77ffbb6bdcc62b7772f06dc31d552fd61c7",
+      "com.github.haexmas.atoms.general-coding/general-coding": "a759b069c42053e6bd83166ddfc0e3cd0ba5fb706acc333eebe063112b9f2893",
       "com.github.haexmas.atoms.git-workflow/conventional-commit-messages": "1a7806e6df198e2fcb750341b41013e6d8fc31c6f4850b3def1f71dac737efc2",
       "com.github.haexmas.atoms.git-workflow/merge-strategy-no-squash": "b8255b2882a63f58218ec02837a769e93d8bab805f558c277d1167076162498d",
-      "com.github.haexmas.atoms.git-workflow/pr-required-for-main": "578cd17e27834208202bddf5158a3d10f9e2f872d3cc206fdd85d731854dd46a",
+      "com.github.haexmas.atoms.git-workflow/pr-required-for-main": "1625384115901ebcae65f4434d47fe9b5db64f439be3f84e15cc79cb0a93bb6d",
       "com.github.haexmas.atoms.git-workflow/switch-github-account-on-permission-failure": "ff6403797d23cfc248ea8b1cb9bee53f72d2c1a62a9e2e070ed9d12b3d9e0aed",
       "com.github.haexmas.atoms.ponytail/ponytail": "141aff8ea5c515e4ddd5f9b80cc5fd6d4c90dbb5e40229a20e6a06ad796281ad",
       "com.github.haexmas.atoms.repo-safety/no-concealment-in-agent-output": "87409e67d8cdc4f50dab8d90df8e983a8f5a7cfe4ec0a9fbdd9d98c2d4e18d76",
@@ -21,7 +21,24 @@
       "com.github.haexmas.atoms.spaex-constitution/version-bump-rules-follow-semver": "34bc8e69c3839756c503053f6ac39d3adb427937bc7eadb628c16f87a273e594"
     }
   },
-  "open": [],
+  "open": [
+    {
+      "kind": "duplicate",
+      "summary": "Both fragments state the same rule: don't abstract two things just because they look similar, but do extract an abstraction when a real shared behavior justifies it.",
+      "passages": [
+        {
+          "scoped_id": "com.github.haexmas.atoms.general-coding/general-coding",
+          "text_hash": "6741ac35c27b221471f2f91306fe80065e5e5d29ced544301b771bdec89f53b8",
+          "text": "- Do not abstract two things merely because they look similar. First establish\n  that they have the same behavior, ownership, change reason, and invariants.\n  A small amount of local duplication is preferable to a premature generic\n  abstraction that couples unrelated callers.\n- Refactor repeated behavior when the shared rule is real and the abstraction\n  makes both callers clearer. Keep the abstraction close to the domain that\n  owns it; avoid a generic utility module becoming a dumping ground."
+        },
+        {
+          "scoped_id": "com.github.haexmas.atoms.ponytail/ponytail",
+          "text_hash": "762e24a72676f77dd6c37bbe977676817ac4012c63ec2d09cff09a3b67f565eb",
+          "text": "- Do not introduce speculative abstractions or abstractions solely because a\n  change might be reusable. A concrete, domain-owned abstraction that\n  improves cohesion, removes real duplication, or makes a branch independently\n  testable is not premature; use it when the code evidence supports it, even\n  when the task did not name the extraction. Keep it as small as possible."
+        }
+      ]
+    }
+  ],
   "decisions": {
     "1864129a77cdc6a3b95f9fa70bb0ec59cbd977b7a8d19d5e0b44a0a986c9c232": {
       "kind": "duplicate",
