@@ -16,6 +16,7 @@ def check_message(tmp_path: Path, message: str) -> subprocess.CompletedProcess[s
     path.write_text(message, encoding="utf-8")
     return subprocess.run(
         [sys.executable, str(CHECK_SCRIPT), "--commit-msg", str(path)],
+        cwd=tmp_path,
         env=GIT_ENV,
         capture_output=True,
         text=True,

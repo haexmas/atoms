@@ -60,10 +60,11 @@ understand, verify, change, and remove safely.
   merged or closed. A repository with no remote, or only remotes that cannot
   host pull requests (a bare repository on disk, for example), has no pull
   request: merge the topic branch locally, after the operator's go-ahead, and
-  then remove both. This local merge is not open to a change to an artifact the
-  agent consumes on later runs (instructions, skills, permissions,
-  constitutions): the agent leaves that branch for a human to review and merge,
-  and removes nothing until then.
+  then push the updated default branch to that remote if one exists and accepts
+  the push, and remove both. Stop and report a rejected push. This local merge
+  is not open to a change to an artifact the agent consumes on later runs
+  (instructions, skills, permissions, constitutions): the agent leaves that
+  branch for a human to review and merge, and removes nothing until then.
 
 ## Lines of code are a signal, not a rule
 

@@ -143,16 +143,20 @@ def message_findings(
     ``commit.cleanup`` mode. ``strip`` drops comment lines, ``scissors`` cuts below the
     scissors line, ``whitespace`` and ``verbatim`` keep both. The default mode depends on
     whether the message is edited, which the hook cannot see: it assumes an edited message
-    and applies both. A message given with ``-m`` keeps what the cut would hide; the
-    ``--commits`` check of the stored message is the authority for it.
+    and applies both. For the hook, attribution checks always exclude the verbose diff below
+    the scissors marker; ``--commits`` checks the entire stored message, including any diff
+    Git retained.
     """
     strip_comments = not stored and cleanup in ("default", "strip")
-    if not stored and cleanup in ("default", "scissors"):
+    scissors_message = message
+    if not stored:
         # A one-character prefix is intentionally generic, matching Git's prior behavior;
         # only multi-character commentString needs an exact prefix.
         prefix = re.escape(comment) if len(comment) > 1 else "."
         scissors = re.compile(rf"(?m)^{prefix}{re.escape(_SCISSORS)}[ \t]*$")
-        message = scissors.split(message, maxsplit=1)[0]
+        scissors_message = scissors.split(message, maxsplit=1)[0]
+    if not stored and cleanup in ("default", "scissors"):
+        message = scissors_message
     findings = (
         _format_findings(
             message, autosquash=autosquash, strip_comments=strip_comments, comment=comment
@@ -160,4 +164,4 @@ def message_findings(
         if conventional
         else []
     )
-    return findings + _attribution_findings(message)
+    return findings + _attribution_findings(scissors_message)
