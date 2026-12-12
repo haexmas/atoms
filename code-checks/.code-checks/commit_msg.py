@@ -150,9 +150,8 @@ def message_findings(
     strip_comments = not stored and cleanup in ("default", "strip")
     scissors_message = message
     if not stored:
-        # A one-character prefix is intentionally generic, matching Git's prior behavior;
-        # only multi-character commentString needs an exact prefix.
-        prefix = re.escape(comment) if len(comment) > 1 else "."
+        # Match the configured prefix exactly; only an unknown prefix uses a wildcard.
+        prefix = re.escape(comment) if comment else "."
         scissors = re.compile(rf"(?m)^{prefix}{re.escape(_SCISSORS)}[ \t]*$")
         scissors_message = scissors.split(message, maxsplit=1)[0]
     if not stored and cleanup in ("default", "scissors"):
