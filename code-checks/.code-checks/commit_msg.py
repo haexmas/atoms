@@ -60,9 +60,12 @@ def _git_setting(root: Path | None, *keys: str) -> str | None:
 
 
 def git_cleanup(root: Path | None) -> dict[str, str]:
-    """``comment`` and ``cleanup`` for :func:`message_findings`, as Git is configured in ``root``."""
+    """Return Git cleanup settings; an empty comment means the prefix is unknown."""
+    comment = _git_setting(root, "core.commentString", "core.commentChar")
+    if not comment:
+        comment = "#" if root else ""
     return {
-        "comment": _git_setting(root, "core.commentString", "core.commentChar") or "#",
+        "comment": comment,
         "cleanup": _git_setting(root, "commit.cleanup") or "default",
     }
 
@@ -102,7 +105,7 @@ def _format_findings(
         (
             line
             for line in message.splitlines()
-            if line.strip() and not (strip_comments and line.startswith(comment))
+            if line.strip() and not (strip_comments and comment and line.startswith(comment))
         ),
         "",
     )
@@ -145,7 +148,8 @@ def message_findings(
     """
     strip_comments = not stored and cleanup in ("default", "strip")
     if not stored and cleanup in ("default", "scissors"):
-        scissors = re.compile(rf"(?m)^{re.escape(comment + _SCISSORS)}[ \t]*$")
+        prefix = re.escape(comment) if comment else "."
+        scissors = re.compile(rf"(?m)^{prefix}{re.escape(_SCISSORS)}[ \t]*$")
         message = scissors.split(message, maxsplit=1)[0]
     findings = (
         _format_findings(
