@@ -5,7 +5,7 @@ review from raising again what the author fixed or the operator rejected, so
 the reviewer can run on the same branch or pull request as often as you like.
 
 - Molecule id: `com.github.haexmas.atoms.review-discipline`
-- Version: `0.3.0`
+- Version: `0.3.1`
 - Delivered atoms: ten fragments under `atoms.behavior`, and
   `.review-state/review_state.py` plus its `.review-state/ledger_store.py` helper (storage, validation and the lock)
   under the exclusive category `review_state` (standard-library Python 3.11 or
@@ -79,13 +79,18 @@ only while its anchor is gone from the file; a rejection holds for the problem
 wherever its code moves. A problem reported under another `key` counts as new
 unless the reviewer links it to the old finding with `matches`. A reviewer that
 links wrongly hides a problem, which is why only a person rejects and why
-`matches` only takes an id that exists.
+`matches` only takes an id that exists. One run may not use a `key` for two
+different problems; `record` refuses it. The script writes no bytecode cache, so
+running it leaves the tree clean.
 
-Storage: the ledger is validated on every load and a file of the wrong shape is
-refused (`forget` clears it). A ledger written before keys existed is read with
-a `legacy-…` key per finding, so rejections survive; link a re-raised finding to
+Storage: the ledger is validated on every load and a file of the wrong shape or
+version is refused (`forget` clears it). The file has version 2; a version 1
+ledger, written before keys existed, is read with a `legacy-…` key per finding
+and saved as version 2, so older scripts no longer misread it and rejections
+survive; link a re-raised finding to
 such an entry with `matches`, after which it takes the new key. Each command
-reads stdin before it takes a per-scope lock, holds the lock across loading and
+reads stdin before it takes a per-scope lock (`<scope>.lock`, the file older
+scripts used, so scripts of different versions exclude each other), holds the lock across loading and
 saving, and `record` checks that the scope and the reviewed commit have not
 moved before it writes.
 

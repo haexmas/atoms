@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import shutil
+import subprocess
 import sys
 import threading
 from pathlib import Path
 
 import pytest
 from conftest import SOURCE  # noqa: F401  (the repo fixture builds on it)
-from ledger_cli import SCRIPT, finding, git, head, ok, record, run
+from ledger_cli import GIT_ENV, SCRIPT, finding, git, head, ok, record, record_raw, run
 
 sys.path.insert(0, str(SCRIPT.parent))
 _spec = importlib.util.spec_from_file_location("ledger_store", SCRIPT.parent / "ledger_store.py")
@@ -55,8 +57,9 @@ def test_a_ledger_written_before_keys_existed_keeps_its_rejections(repo: Path) -
     ok(repo, "reject", "RV-1", "--reason", "by design", "--by", "mara")
     path = _ledger_file(repo)
     data = json.loads(path.read_text(encoding="utf-8"))
+    data["version"] = 1  # as an older script wrote it
     for entry in data["findings"]:
-        del entry["problem_key"]  # as an older script wrote it
+        del entry["problem_key"]
     path.write_text(json.dumps(data), encoding="utf-8")
 
     prior = ok(repo, "prior")["rejected"][0]
@@ -90,3 +93,55 @@ def test_the_lock_of_a_scope_blocks_a_second_writer(tmp_path: Path) -> None:
         assert not entered.wait(timeout=0.3)
     thread.join(timeout=2)
     assert entered.is_set()
+
+
+def test_a_migrated_ledger_is_written_as_version_two(repo: Path) -> None:
+    record(repo, finding())
+    path = _ledger_file(repo)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["version"] = 1
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    ok(repo, "reject", "RV-1", "--reason", "by design", "--by", "mara")
+
+    assert json.loads(path.read_text(encoding="utf-8"))["version"] == 2
+
+
+def test_a_ledger_of_an_unknown_version_is_refused(repo: Path) -> None:
+    record(repo, finding())
+    path = _ledger_file(repo)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["version"] = 3
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    result = run(repo, "prior")
+    assert result.returncode == 2 and "not a valid ledger" in result.stderr
+
+
+def test_the_lock_file_keeps_the_name_older_scripts_used(tmp_path: Path) -> None:
+    # Scripts of different versions in different worktrees must exclude each other.
+    path = tmp_path / "pr-1.json"
+    with ledger_store.locked(path):
+        assert (tmp_path / "pr-1.lock").exists()
+
+
+def test_two_findings_with_one_key_but_different_problems_are_refused(repo: Path) -> None:
+    other = finding(anchor="charge(total)", title="Charge before validation")
+    result = record_raw(repo, json.dumps([finding(), other]))
+    assert result.returncode == 2 and "used for multiple problems" in result.stderr
+    assert ok(repo, "prior")["round"] == 0
+
+
+def test_running_the_script_leaves_no_bytecode_cache_behind(repo: Path, tmp_path: Path) -> None:
+    copy = tmp_path / "delivered"
+    shutil.copytree(SCRIPT.parent, copy, ignore=shutil.ignore_patterns("__pycache__"))
+    result = subprocess.run(
+        [sys.executable, str(copy / "review_state.py"), "prior"],
+        cwd=repo,
+        env=GIT_ENV,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert not list(copy.rglob("__pycache__"))
