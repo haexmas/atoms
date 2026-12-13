@@ -76,10 +76,13 @@ def test_a_corrupt_ledger_is_an_error_not_a_fresh_start(repo: Path) -> None:
         {"confidence": 11},
         {"confidence": "high"},
         {"tag": "style"},
+        {"tag": []},
         {"start_line": 0},
         {"start_line": 5, "end_line": 2},
         {"end_line": True},
         {"title": ""},
+        {"key": ""},
+        {"key": 7},
     ],
 )
 def test_malformed_findings_are_refused_and_change_nothing(repo: Path, override: dict) -> None:
@@ -90,7 +93,9 @@ def test_malformed_findings_are_refused_and_change_nothing(repo: Path, override:
 
 def test_findings_cannot_anchor_to_untracked_files(repo: Path) -> None:
     (repo / "scratch.py").write_text("value = 1\n", encoding="utf-8")
-    result = record_raw(repo, json.dumps([finding(file="scratch.py", anchor="value = 1")]))
+    result = record_raw(
+        repo, json.dumps([finding(file="scratch.py", anchor="value = 1")]), "--allow-dirty"
+    )
     assert result.returncode == 2 and "anchors must refer to a tracked file" in result.stderr
     assert ok(repo, "prior")["round"] == 0
 
@@ -108,5 +113,5 @@ def test_an_unknown_matches_id_is_refused_instead_of_creating_a_duplicate(repo: 
 def test_a_symlink_out_of_the_repository_is_not_read(repo: Path, tmp_path: Path) -> None:
     (tmp_path / "secret.txt").write_text("total = order.price * order.qty\n", encoding="utf-8")
     (repo / "link.py").symlink_to(tmp_path / "secret.txt")
-    result = record_raw(repo, json.dumps([finding(file="link.py")]))
+    result = record_raw(repo, json.dumps([finding(file="link.py")]), "--allow-dirty")
     assert result.returncode == 2 and "leaves the repository" in result.stderr

@@ -45,12 +45,17 @@ def test_the_eval_suite_is_well_formed() -> None:
         assert case["expectations"] and all(e.strip() for e in case["expectations"])
 
 
-def test_the_delivered_script_stays_within_a_consumers_line_length() -> None:
-    script = MOLECULE / ".review-state" / "review_state.py"
-    too_long = [n for n, line in enumerate(script.read_text(encoding="utf-8").splitlines(), 1) if len(line) > 100]
-    assert not too_long, too_long
+def _delivered_scripts() -> list[Path]:
+    return [MOLECULE / name for name in MANIFEST["atoms"]["review_state"]]
 
 
-def test_the_delivered_script_is_left_alone_by_formatters() -> None:
-    script = MOLECULE / ".review-state" / "review_state.py"
-    assert "\n# fmt: off\n" in script.read_text(encoding="utf-8")
+def test_the_delivered_scripts_stay_within_a_consumers_line_length() -> None:
+    for script in _delivered_scripts():
+        lines = script.read_text(encoding="utf-8").splitlines()
+        too_long = [n for n, line in enumerate(lines, 1) if len(line) > 100]
+        assert not too_long, (script.name, too_long)
+
+
+def test_the_delivered_scripts_are_left_alone_by_formatters() -> None:
+    for script in _delivered_scripts():
+        assert "\n# fmt: off\n" in script.read_text(encoding="utf-8"), script.name

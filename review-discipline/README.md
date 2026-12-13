@@ -5,9 +5,9 @@ review from raising again what the author fixed or the operator rejected, so
 the reviewer can run on the same branch or pull request as often as you like.
 
 - Molecule id: `com.github.haexmas.atoms.review-discipline`
-- Version: `0.2.6`
+- Version: `0.3.0`
 - Delivered atoms: ten fragments under `atoms.behavior`, and
-  `.review-state/review_state.py` plus its `.review-state/ledger_lock.py` helper
+  `.review-state/review_state.py` plus its `.review-state/ledger_store.py` helper (storage, validation and the lock)
   under the exclusive category `review_state` (standard-library Python 3.11 or
   later, written verbatim to the consumer's repo root; the main script is wrapped
   at 100 columns, marked `# fmt: off` so a consumer's formatter leaves it alone,
@@ -48,11 +48,12 @@ review_state.py reject RV-3 --reason "…"  # a person rejects; it is never repo
 review_state.py fix RV-3 | reopen RV-3 | status | forget
 ```
 
-A finding is a JSON object: `file`, `anchor` (the verbatim source lines it
+A finding is a JSON object: `key` (a stable name for the problem), `file`, `anchor` (the verbatim source lines it
 concerns, without diff markers), `title`, `details`, `tag` (`bug`, `security`,
 `performance`, `maintainability`, `compatibility`, `architecture`,
 `standards`), `severity`, `confidence`, `start_line`, optionally `end_line`,
 `proposal` and `matches` (the id of an earlier finding it is the same as).
+The `key` is chosen once per problem and reused in later runs; `prior` lists it.
 
 `record` answers with six buckets: `new`, `reopened` (a fixed finding that
 fires again), `still_open`, `suppressed` (rejected), `not_raised_again` (open,
@@ -66,18 +67,27 @@ author resolved settles its finding: fixed when its code is gone, otherwise
 dismissed by the author. The ledger itself never talks to a platform.
 
 `reconcile`, `record` and `threads` compare findings with the files, so they
-refuse a working tree with uncommitted changes (`--allow-dirty` overrides),
+refuse a working tree with uncommitted changes, untracked files included (`--allow-dirty` overrides),
 and `record --reviewed` refuses when HEAD is not the commit the review was made
 against, so a branch that moved during the review is reviewed again. Each round
 keeps the commit it reviewed.
 
-How a finding is recognised: by its file and its anchor, with whitespace and
-blank lines ignored. Wording and line numbers may change between runs. A
-finding stays "fixed" only while its anchor is gone from the file; a rejection
-holds for exactly the code it was made for. When the rejected code is edited,
-the reviewer links the edited problem to the old finding with `matches`, or it
-counts as new. A reviewer that links wrongly hides a problem, which is why only
-a person rejects and why `matches` only takes an id that exists.
+How a finding is recognised: by its `key`. The `anchor` records where the code is
+(whitespace and blank lines ignored) and may change between runs, as may wording
+and line numbers; different findings may share an anchor. A finding stays "fixed"
+only while its anchor is gone from the file; a rejection holds for the problem
+wherever its code moves. A problem reported under another `key` counts as new
+unless the reviewer links it to the old finding with `matches`. A reviewer that
+links wrongly hides a problem, which is why only a person rejects and why
+`matches` only takes an id that exists.
+
+Storage: the ledger is validated on every load and a file of the wrong shape is
+refused (`forget` clears it). A ledger written before keys existed is read with
+a `legacy-…` key per finding, so rejections survive; link a re-raised finding to
+such an entry with `matches`, after which it takes the new key. Each command
+reads stdin before it takes a per-scope lock, holds the lock across loading and
+saving, and `record` checks that the scope and the reviewed commit have not
+moved before it writes.
 
 What it does not do: share a ledger between machines or clones, fetch thread
 states by itself, or judge whether a "fix" fixes anything. `reconcile` only

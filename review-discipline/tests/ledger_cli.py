@@ -41,6 +41,7 @@ def run(cwd: Path, *args: str, stdin: str = "") -> subprocess.CompletedProcess[s
 
 def finding(**overrides: Any) -> dict[str, Any]:
     base: dict[str, Any] = {
+        "key": "total-ignores-discount",
         "file": "pay.py",
         "anchor": "    total = order.price * order.qty",
         "title": "Total ignores the discount",
