@@ -89,8 +89,9 @@ ledger, written before keys existed, is read with a `legacy-…` key per finding
 and saved as version 2, so older scripts no longer misread it and rejections
 survive; link a re-raised finding to
 such an entry with `matches`, after which it takes the new key. Each command
-reads stdin before it takes a per-scope lock (`<scope>.lock`, the file older
-scripts used, so scripts of different versions exclude each other), holds the lock across loading and
+reads stdin before it takes both historical per-scope lock files
+(`<scope>.lock` and `<scope>.json.lock`) in a stable order, so scripts from
+either older version exclude each other. It holds the locks across loading and
 saving, and `record` checks that the scope and the reviewed commit have not
 moved before it writes.
 

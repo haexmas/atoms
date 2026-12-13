@@ -9,7 +9,7 @@ import os
 import sys
 import tempfile
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -140,10 +140,7 @@ def status_lines(ledger: dict[str, Any]) -> str:
 
 
 @contextmanager
-def locked(path: Path) -> Iterator[None]:
-    """Hold an OS lock for this scope across the ledger's read-modify-write cycle."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    lock_path = path.with_suffix(".lock")
+def _locked_file(lock_path: Path) -> Iterator[None]:
     with lock_path.open("a+b") as lock_file:
         if sys.platform == "win32":
             import msvcrt
@@ -166,3 +163,14 @@ def locked(path: Path) -> Iterator[None]:
                 yield
             finally:
                 fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+
+
+@contextmanager
+def locked(path: Path) -> Iterator[None]:
+    """Hold both historical lock names across the ledger's read-modify-write cycle."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lock_paths = sorted({path.with_suffix(".lock"), path.with_suffix(path.suffix + ".lock")})
+    with ExitStack() as stack:
+        for lock_path in lock_paths:
+            stack.enter_context(_locked_file(lock_path))
+        yield
