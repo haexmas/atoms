@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 OPEN, FIXED, REJECTED = "open", "fixed", "rejected"
 TAGS = {
     "bug",
@@ -41,7 +41,7 @@ def _valid_entry(entry: Any) -> bool:
         not isinstance(entry.get(key), int) or isinstance(entry[key], bool) for key in integers
     ):
         return False
-    if (
+    return not (
         entry["status"] not in (OPEN, FIXED, REJECTED)
         or not isinstance(entry["anchor"], list)
         or not all(isinstance(line, str) and line for line in entry["anchor"])
@@ -66,9 +66,7 @@ def _valid_entry(entry: Any) -> bool:
             not isinstance(entry["resolution"].get(key), str)
             for key in ("by", "reason", "at")
         )
-    ):
-        return False
-    return True
+    )
 
 
 def _adopt_legacy_keys(ledger: Any) -> None:
@@ -90,7 +88,9 @@ def load(path: Path, scope: str) -> dict[str, Any]:
         return {"version": SCHEMA_VERSION, "scope": scope, "round": 0, "findings": []}
     try:
         ledger: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
-        _adopt_legacy_keys(ledger)
+        if isinstance(ledger, dict) and ledger.get("version") == 1:
+            _adopt_legacy_keys(ledger)
+            ledger["version"] = SCHEMA_VERSION
         valid = (
             isinstance(ledger, dict)
             and ledger.get("version") == SCHEMA_VERSION
@@ -126,11 +126,24 @@ def save(path: Path, ledger: dict[str, Any]) -> None:
     os.replace(tmp.name, path)
 
 
+def status_lines(ledger: dict[str, Any]) -> str:
+    rows = [f"scope {ledger['scope']}, round {ledger['round']}"]
+    for e in ledger["findings"]:
+        why = (
+            f" ({e['resolution']['by']}: {e['resolution']['reason']})"
+            if e.get("resolution")
+            else ""
+        )
+        where = f"{e['file']}:{e['start_line']}"
+        rows.append(f"{e['id']}  {e['status']:<8} s{e['severity']} {where}  {e['title']}{why}")
+    return "\n".join(rows)
+
+
 @contextmanager
 def locked(path: Path) -> Iterator[None]:
     """Hold an OS lock for this scope across the ledger's read-modify-write cycle."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    lock_path = path.with_suffix(path.suffix + ".lock")
+    lock_path = path.with_suffix(".lock")
     with lock_path.open("a+b") as lock_file:
         if sys.platform == "win32":
             import msvcrt

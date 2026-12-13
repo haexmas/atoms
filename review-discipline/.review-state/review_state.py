@@ -45,7 +45,20 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from ledger_store import FIXED, OPEN, REJECTED, TAGS, LedgerError, load, locked, save
+# No bytecode cache for ledger_store: an untracked __pycache__ would make the tree unclean.
+sys.dont_write_bytecode = True
+
+from ledger_store import (  # noqa: E402
+    FIXED,
+    OPEN,
+    REJECTED,
+    TAGS,
+    LedgerError,
+    load,
+    locked,
+    save,
+    status_lines,
+)
 
 DEFAULT_MIN_CONFIDENCE = 7
 MAX_ANCHOR_LINES = 20
@@ -372,19 +385,6 @@ def _person(args: argparse.Namespace) -> str:
     return args.by or _git_config("user.name") or "operator"
 
 
-def _status_lines(ledger: dict[str, Any]) -> str:
-    rows = [f"scope {ledger['scope']}, round {ledger['round']}"]
-    for e in ledger["findings"]:
-        why = (
-            f" ({e['resolution']['by']}: {e['resolution']['reason']})"
-            if e.get("resolution")
-            else ""
-        )
-        where = f"{e['file']}:{e['start_line']}"
-        rows.append(f"{e['id']}  {e['status']:<8} s{e['severity']} {where}  {e['title']}{why}")
-    return "\n".join(rows)
-
-
 def build_parser() -> argparse.ArgumentParser:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--scope", help="ledger name; default: the current branch")
@@ -451,9 +451,13 @@ def run(args: argparse.Namespace) -> Any:
         if args.command == "record":
             head = _reviewed_head(args.reviewed)
             findings = [parse_finding(item, i) for i, item in enumerate(raw_findings)]
+            by_key: dict[str, dict[str, Any]] = {}
+            for item in findings:
+                if by_key.setdefault(item["problem_key"], item) != item:
+                    raise LedgerError(f"key {item['problem_key']!r} is used for multiple problems")
         ledger = load(path, _scope_name(args.scope))
         if args.command == "status":
-            return _status_lines(ledger)
+            return status_lines(ledger)
         if args.command == "prior":
             return prior(ledger)
         if args.command == "reconcile":

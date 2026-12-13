@@ -84,7 +84,7 @@ def test_the_same_key_follows_its_code_to_a_new_anchor_without_a_link(repo: Path
 
 
 def test_findings_below_the_confidence_threshold_are_dropped_and_counted(repo: Path) -> None:
-    out = record(repo, finding(confidence=6), finding(anchor="charge(total)", confidence=8))
+    out = record(repo, finding(confidence=6), finding(key="charge-first", anchor="charge(total)", confidence=8))
     assert out["below_threshold"] == 1 and titles(out["new"]) == ["RV-1"]
     result = record_raw(repo, "[]", "--min-confidence", "3")
     assert result.returncode == 2 and "must be from 7 to 10" in result.stderr
