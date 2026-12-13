@@ -68,9 +68,19 @@ def test_matches_links_a_finding_whose_code_was_edited_to_a_rejected_one(repo: P
     edited = finding(anchor="    total = order.price * order.quantity", matches="RV-1")
     out = record(repo, edited)
     assert titles(out["suppressed"]) == ["RV-1"] and out["new"] == []
-    # Without the link, the edited code is a new finding.
-    assert titles(record(repo, finding(anchor="    total = order.cost()"))["new"]) == ["RV-2"]
+    # A finding with another key is another problem, linked or not.
+    other = finding(anchor="    total = order.cost()", key="total-uses-cost")
+    assert titles(record(repo, other)["new"]) == ["RV-2"]
     assert titles(record(repo, finding())["suppressed"]) == ["RV-1"]
+
+
+def test_the_same_key_follows_its_code_to_a_new_anchor_without_a_link(repo: Path) -> None:
+    record(repo, finding())
+    ok(repo, "reject", "RV-1", "--reason", "by design", "--by", "mara")
+    moved = finding(anchor="    total = order.price * order.quantity", title="Reworded")
+    out = record(repo, moved)
+    assert titles(out["suppressed"]) == ["RV-1"] and out["new"] == []
+    assert ok(repo, "prior")["rejected"][0]["anchor"] == "total = order.price * order.quantity"
 
 
 def test_findings_below_the_confidence_threshold_are_dropped_and_counted(repo: Path) -> None:
@@ -105,7 +115,7 @@ def test_independent_findings_at_the_same_anchor_are_kept(repo: Path) -> None:
     out = record(
         repo,
         finding(),
-        finding(title="Missing validation", details="Invalid quantities are accepted."),
+        finding(key="missing-validation", title="Missing validation", details="Invalid quantities."),
     )
     assert titles(out["new"]) == ["RV-1", "RV-2"]
 
@@ -139,7 +149,7 @@ def test_status_lists_every_finding_with_its_resolution(repo: Path) -> None:
 
 
 def test_prior_gives_the_next_reviewer_open_fixed_and_rejected(repo: Path) -> None:
-    record(repo, finding(), finding(anchor="charge(total)", title="Charge before validation"))
+    record(repo, finding(), finding(key="charge-first", anchor="charge(total)", title="Charge"))
     ok(repo, "reject", "RV-2", "--reason", "by design", "--by", "mara")
     prior = ok(repo, "prior")
     assert titles(prior["open"]) == ["RV-1"] and titles(prior["rejected"]) == ["RV-2"]

@@ -23,7 +23,7 @@ def test_a_thread_is_linked_to_its_finding_and_shows_up_in_later_rounds(repo: Pa
 
 
 def test_a_thread_belongs_to_one_finding(repo: Path) -> None:
-    record(repo, finding(), finding(anchor="charge(total)", title="Charge before validation"))
+    record(repo, finding(), finding(key="charge-first", anchor="charge(total)", title="Charge"))
     ok(repo, "link", "RV-1", "--thread", "disc-7")
     result = run(repo, "link", "RV-2", "--thread", "disc-7")
     assert result.returncode == 2 and "RV-1" in result.stderr
@@ -114,8 +114,13 @@ def test_a_dirty_working_tree_is_refused_by_the_commands_that_read_files(repo: P
     assert [e["id"] for e in ok(repo, "reconcile", "--allow-dirty")["needs_review"]] == ["RV-1"]
 
 
-def test_untracked_files_do_not_count_as_a_dirty_tree(repo: Path) -> None:
-    (repo / "notes.txt").write_text("scratch\n", encoding="utf-8")
-    assert git(repo, "status", "--porcelain").stdout != ""
+def test_untracked_files_count_as_a_dirty_tree_but_ignored_ones_do_not(repo: Path) -> None:
+    (repo / ".gitignore").write_text("*.log\n", encoding="utf-8")
+    git(repo, "add", ".gitignore")
+    git(repo, "commit", "-q", "-m", "ignore logs")
+    (repo / "build.log").write_text("noise\n", encoding="utf-8")
     assert record(repo)["round"] == 1
-    assert record_raw(repo, "[]").returncode == 0
+    (repo / "notes.txt").write_text("scratch\n", encoding="utf-8")
+    result = record_raw(repo, "[]")
+    assert result.returncode == 2 and "uncommitted changes" in result.stderr
+    assert record_raw(repo, "[]", "--allow-dirty").returncode == 0
