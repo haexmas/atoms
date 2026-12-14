@@ -1,7 +1,7 @@
 {
   "spaex_version": "4",
   "id": "com.github.haexmas.atoms.review-discipline",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "priority": 20,
   "atoms": {
     "behavior": [

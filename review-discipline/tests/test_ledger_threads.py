@@ -124,3 +124,30 @@ def test_untracked_files_count_as_a_dirty_tree_but_ignored_ones_do_not(repo: Pat
     result = record_raw(repo, "[]")
     assert result.returncode == 2 and "uncommitted changes" in result.stderr
     assert record_raw(repo, "[]", "--allow-dirty").returncode == 0
+
+
+DOUBLED = SOURCE + "\n\ndef other(order):\n    total = order.price * order.qty\n    return total\n"
+
+
+def test_an_anchor_found_in_several_places_is_refused_until_it_has_more_context(repo: Path) -> None:
+    edit(repo, "pay.py", DOUBLED)
+    result = record_raw(repo, json.dumps([finding()]))
+    assert result.returncode == 2 and "multiple locations" in result.stderr
+    more = finding(anchor="    total = order.price * order.qty\n    charge(total)")
+    assert record(repo, more)["new"][0]["id"] == "RV-1"
+
+
+def test_reconcile_lists_an_open_finding_whose_anchor_became_ambiguous(repo: Path) -> None:
+    record(repo, finding())
+    edit(repo, "pay.py", DOUBLED)
+    assert [e["id"] for e in ok(repo, "reconcile")["needs_review"]] == ["RV-1"]
+
+
+def test_a_resolved_thread_does_not_settle_a_finding_whose_anchor_is_ambiguous(repo: Path) -> None:
+    record(repo, finding())
+    ok(repo, "link", "RV-1", "--thread", "disc-7")
+    edit(repo, "pay.py", DOUBLED)
+    out = threads(repo, {"thread": "disc-7", "resolved": True})
+    assert [e["id"] for e in out["ambiguous"]] == ["RV-1"]
+    assert out["fixed"] == out["rejected"] == []
+    assert [e["id"] for e in ok(repo, "prior")["open"]] == ["RV-1"]
