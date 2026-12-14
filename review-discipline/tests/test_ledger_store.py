@@ -128,7 +128,7 @@ def test_the_lock_file_keeps_the_name_older_scripts_used(tmp_path: Path) -> None
 def test_two_findings_with_one_key_but_different_problems_are_refused(repo: Path) -> None:
     other = finding(anchor="charge(total)", title="Charge before validation")
     result = record_raw(repo, json.dumps([finding(), other]))
-    assert result.returncode == 2 and "used for multiple problems" in result.stderr
+    assert result.returncode == 2 and "finding key" in result.stderr and "used for multiple problems" in result.stderr
     assert ok(repo, "prior")["round"] == 0
 
 
