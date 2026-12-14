@@ -5,7 +5,7 @@ review from raising again what the author fixed or the operator rejected, so
 the reviewer can run on the same branch or pull request as often as you like.
 
 - Molecule id: `com.github.haexmas.atoms.review-discipline`
-- Version: `0.3.1`
+- Version: `0.3.2`
 - Delivered atoms: ten fragments under `atoms.behavior`, and
   `.review-state/review_state.py` plus its `.review-state/ledger_store.py` helper (storage, validation and the lock)
   under the exclusive category `review_state` (standard-library Python 3.11 or
@@ -74,7 +74,10 @@ keeps the commit it reviewed.
 
 How a finding is recognised: by its `key`. The `anchor` records where the code is
 (whitespace and blank lines ignored) and may change between runs, as may wording
-and line numbers; different findings may share an anchor. A finding stays "fixed"
+and line numbers; different findings may share an anchor. An anchor must match exactly one
+place in its file: `record` refuses one that matches several, `reconcile` lists an open finding whose
+anchor is missing or no longer unique, and `threads` leaves such a finding open and reports it as
+`ambiguous` instead of settling it. A finding stays "fixed"
 only while its anchor is gone from the file; a rejection holds for the problem
 wherever its code moves. A problem reported under another `key` counts as new
 unless the reviewer links it to the old finding with `matches`. A reviewer that
