@@ -8,7 +8,7 @@ Linux, beyond what the generic
 provide, plus behavior rules for agents working in haex-vault (v0.10.0 and v0.12.0).
 
 - Atom id: `com.github.haexmas.atoms.haex-vault`
-- Version: `0.15.0`
+- Version: `0.16.0`
 - Delivered atoms: a package fragment under `atoms.nix_packages`,
   `.devshell/packages.nix` under `atoms.devshell_packages` (v0.6.0, see
   "End-to-end test tooling" below) and `.devshell/rust-toolchain.toml`
@@ -234,7 +234,8 @@ other distros.
 
 `constitution.md` is a behavior fragment that tells agents to run `node`, `pnpm`
 and `cargo` through `nix develop --command` (until v0.15.0 `cargo` additionally through
-`scripts/with-nix-host-bridge.sh`), to install dependencies for real in a fresh
+`scripts/with-nix-host-bridge.sh`), to run cargo in worktrees against one shared target (v0.16.0, see
+"Agent rule: one shared cargo target" below), to install dependencies for real in a fresh
 worktree, and to run Prettier on every Markdown or JSON file a change touches
 (`pnpm format:check` covers `specs/` and `docs/` in CI). An agent's shell does not
 load the devShell, so a bare `prettier` or `pnpm` fails with `node: not found`; the
@@ -331,3 +332,22 @@ Verified 2026-12-08 on CachyOS (COSMIC, Wayland, Intel UHD 770 and RTX A2000, ho
 `cargo test` links without workarounds, the local e2e scenario `create-and-unlock` passes, `pnpm
 tauri:dev` renders on the Intel GPU (`/dev/dri/renderD128` held by the app and
 `WebKitWebProcess`), and `cuInit` from a Nix process loads the host's `libcuda` (driver API 13.05).
+
+### Agent rule: one shared cargo target for reviews and tests (v0.16.0)
+
+Two items join `constitution.md`, both `SHOULD`s that install nothing. They answer a disk that
+filled up twice on 2026-12-17: a worktree with its own reflinked `src-tauri/target` looks free on
+btrfs, but every build in it forks gigabytes (`btrfs filesystem du -s` showed five feature
+worktrees at about 58 GB of their own and the primary `debug/incremental` alone at 112 GB).
+
+- Reviews, tests and CI-parity runs build in one target shared by all worktrees, without
+  incremental builds, through haex-vault's `pnpm worktrees cargo`. `CARGO_INCREMENTAL=0` is not
+  put into `.cargo/config.toml`, because `tauri dev` wants incremental builds.
+- The shared target does not deduplicate test binaries: the workspace crate's hash includes its
+  path, so each worktree and feature set links its own copy of every integration test.
+  `shared/debug/deps` reached 526 GB (up to seven copies of one test, 0.5 to 3.7 GB each) and
+  the free space fell from 137 GB to 64 GB in under an hour. `pnpm worktrees cargo` therefore
+  also sets `CARGO_PROFILE_DEV_DEBUG=line-tables-only` (backtraces keep their lines), and the rule
+  names the safe cleanup while the disk is low.
+
+Needs haex-vault's `scripts/worktrees.ts` (haex-vault PR #1441).
