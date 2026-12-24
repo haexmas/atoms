@@ -48,13 +48,13 @@ _AUTOSQUASH = re.compile(r"(?:fixup|squash|amend)! ")
 
 
 def _git_setting(root: Path | None, *keys: str) -> str | None:
-    """The first of the Git settings ``keys`` that is set, or None (``auto`` counts as unset)."""
+    """The first of the Git settings ``keys`` that is set, or None."""
     for key in keys:
         result = subprocess.run(
             ["git", "config", "--get", key], cwd=root, capture_output=True, text=True, check=False
         )
         value = result.stdout.strip() if result.returncode == 0 else ""
-        if value and value != "auto":
+        if value:
             return value
     return None
 
@@ -62,7 +62,9 @@ def _git_setting(root: Path | None, *keys: str) -> str | None:
 def git_cleanup(root: Path | None) -> dict[str, str]:
     """Return Git cleanup settings; an empty comment means the prefix is unknown."""
     comment = _git_setting(root, "core.commentString", "core.commentChar")
-    if not comment:
+    if comment == "auto":
+        comment = ""  # Git picks a prefix no line starts with: skip no line
+    elif not comment:
         comment = "#" if root else ""
     return {
         "comment": comment,
@@ -142,20 +144,30 @@ def message_findings(
     effective ``core.commentChar``/``core.commentString`` and ``cleanup`` the
     ``commit.cleanup`` mode. ``strip`` drops comment lines, ``scissors`` cuts below the
     scissors line, ``whitespace`` and ``verbatim`` keep both. The default mode depends on
-    whether the message is edited, which the hook cannot see: it assumes an edited message
-    and applies both. For the hook, attribution checks always exclude the verbose diff below
-    the scissors marker; ``--commits`` checks the entire stored message, including any diff
-    Git retained.
+    whether the message is edited, which the hook cannot see: the header check assumes an
+    edited message and applies both. Attribution is checked in everything Git may keep: text
+    below the scissors line is left out only in ``scissors`` mode or when it is the diff of a
+    verbose commit, and comment lines only in ``strip`` mode. ``--commits`` checks the entire
+    stored message, including any diff Git retained.
     """
     strip_comments = not stored and cleanup in ("default", "strip")
     scissors_message = message
+    below: list[str] = []
     if not stored:
         # Match the configured prefix exactly; only an unknown prefix uses a wildcard.
         prefix = re.escape(comment) if comment else "."
         scissors = re.compile(rf"(?m)^{prefix}{re.escape(_SCISSORS)}[ \t]*$")
-        scissors_message = scissors.split(message, maxsplit=1)[0]
-    if not stored and cleanup in ("default", "scissors"):
-        message = scissors_message
+        above, *below = scissors.split(message, maxsplit=1)
+        verbose_diff = bool(below) and re.search(r"(?m)^diff --git ", below[0]) is not None
+        if cleanup == "scissors" or verbose_diff:
+            scissors_message = above
+    attributed = scissors_message
+    if not stored and cleanup == "strip" and comment:
+        attributed = "\n".join(
+            line for line in attributed.splitlines() if not line.startswith(comment)
+        )
+    if not stored and below and cleanup in ("default", "scissors"):
+        message = above
     findings = (
         _format_findings(
             message, autosquash=autosquash, strip_comments=strip_comments, comment=comment
@@ -163,4 +175,4 @@ def message_findings(
         if conventional
         else []
     )
-    return findings + _attribution_findings(scissors_message)
+    return findings + _attribution_findings(attributed)

@@ -62,10 +62,12 @@ def test_agent_attribution_is_rejected(tmp_path: Path, line: str) -> None:
         # ``git commit -v``: the diff below the scissors line is not the message.
         (
             "fix: a thing\n# ------------------------ >8 ------------------------\n"
+            "diff --git a/file b/file\n"
             "+Co-Authored-By: Claude <noreply@anthropic.com>\n"
         ),
         (
             "fix: a thing\n; ------------------------ >8 ------------------------\n"
+            'diff --git a/file b/file\n'
             '+Generated with Claude in the diff\n'
         ),
     ],

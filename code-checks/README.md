@@ -6,8 +6,8 @@ agent has to remember. A failing check reaches the agent
 inside its own loop, at the commit it is about to make.
 
 - Molecule id: `com.github.haexmas.atoms.code-checks`
-- Version: `0.4.2`
-- Delivered atoms: `.code-checks/check.py`, `.code-checks/commit_msg.py` and `.code-checks/rust_scan.py`
+- Version: `0.4.3`
+- Delivered atoms: `.code-checks/check.py`, `.code-checks/commit_msg.py`, `.code-checks/python_scan.py` and `.code-checks/rust_scan.py`
   (exclusive atoms, standard-library Python 3) and an `install_hook` that writes Git's `pre-commit` and
   `commit-msg` hooks.
 
@@ -142,7 +142,7 @@ diff of `.code-checks.json`.
 
 ## Removing
 
-`spaex remove` deletes the two files under `.code-checks/`. It cannot undo the
+`spaex remove` deletes the files under `.code-checks/`. It cannot undo the
 hooks: delete `pre-commit` and `commit-msg` from the directory
 `git rev-parse --git-path hooks` prints.
 `.code-checks.json` stays, because it is the repository's own file.

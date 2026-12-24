@@ -1,12 +1,13 @@
 {
   "spaex_version": "4",
   "id": "com.github.haexmas.atoms.code-checks",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "priority": 20,
   "atoms": {
     "code_checks": [
       ".code-checks/check.py",
       ".code-checks/commit_msg.py",
+      ".code-checks/python_scan.py",
       ".code-checks/rust_scan.py"
     ]
   },

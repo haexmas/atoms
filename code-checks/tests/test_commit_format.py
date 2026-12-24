@@ -244,6 +244,7 @@ def test_commit_msg_skips_verbose_diff_for_all_cleanup_modes(
     set_git_config(repo, "commit.cleanup", cleanup)
     message = (
         "fix: a thing\n# ------------------------ >8 ------------------------\n"
+        "diff --git a/file b/file\n"
         "Co-Authored-By: Claude <noreply@anthropic.com>\n"
     )
 
