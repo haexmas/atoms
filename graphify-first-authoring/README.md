@@ -18,10 +18,12 @@ Nothing here is part of spaex's core constitution. Adopt it explicitly in your r
 Before authoring **any new named function, class, component, store, module, or CLI command**, an agent bound by the assembled constitution:
 
 1. On tracked branches, ensures a usable `graphify-out/graph.json` is present and fresh — bootstrapping or refreshing (`graphify update <repo-root>`) if the directory or graph file is absent, or the marker is missing/invalid or stale. Feature-branch/worktree snapshots stay frozen at their fork point and are not refreshed against feature `HEAD`; an incomplete snapshot is reported and handled as a failed consultation.
-2. Queries the graph for candidates via plain `graphify` CLI (`graphify query "..."`, `graphify path`, `graphify explain`), evaluating unexported/incomplete artifacts too.
+2. Queries the graph for candidates via plain `graphify` CLI (`graphify query "..."`, `graphify path`, `graphify explain`), evaluating unexported/incomplete artifacts too. For a rule (a check, a limit, a list of values) it also searches the text for the values any implementation has to contain, because the graph matches mostly on names. Callers of a Rust artifact are always checked by text search as well, because the graph misses calls between files.
 3. When a candidate matches: names the candidate location, proposes extending it, cites lines saved, rewrites **one** call-site as proof of concept — and waits for operator approval before touching anything else.
 4. When similarity is borderline or scope-creep risk exists: **asks the operator** rather than deciding autonomously.
-5. When the graph consult itself fails: warns, proceeds with authoring, and flags the skipped consult for a manual check later.
+5. Before handing off, repeats the search for every named artifact the change added, and replaces what already existed.
+6. When a shared rule was skipped or written twice: looks for the other places it applies to and proposes a guard that fails by itself (lint rule, CI check, type).
+7. When the graph consult itself fails: warns, proceeds with authoring, and flags the skipped consult for a manual check later.
 
 Full text lives in [`constitution.md`](constitution.md).
 
