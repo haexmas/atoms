@@ -54,8 +54,10 @@ exports nothing is a test file, whatever its name; one that defines tests and
 also exports something is production code with tests in it.
 
 `agent-attribution` enforces `general-coding`'s rule that agents leave no
-reference to themselves. It reads the commit message above the `git commit -v`
-scissors line and rejects a `Co-authored-by` trailer that names an agent
+reference to themselves. It reads everything Git may keep of the commit message: text below a scissors
+line is left out only when it is the diff of an edited `git commit -v` or an edited
+message is cleaned with `commit.cleanup=scissors`, and comment lines only with
+`commit.cleanup=strip`. It rejects a `Co-authored-by` trailer that names an agent
 (Claude, Copilot, Codex, Gemini, Cursor, Devin, Aider, …) and a "generated
 with/by" line that names one. A human co-author passes. Pull request
 descriptions and messages written on GitHub's web interface never reach a

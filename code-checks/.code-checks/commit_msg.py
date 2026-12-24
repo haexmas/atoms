@@ -6,6 +6,7 @@ Delivered by the ``com.github.haexmas.atoms.code-checks`` molecule next to
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -59,7 +60,7 @@ def _git_setting(root: Path | None, *keys: str) -> str | None:
     return None
 
 
-def git_cleanup(root: Path | None) -> dict[str, str]:
+def git_cleanup(root: Path | None) -> dict:
     """Return Git cleanup settings; an empty comment means the prefix is unknown."""
     comment = _git_setting(root, "core.commentString", "core.commentChar")
     if comment == "auto":
@@ -69,6 +70,8 @@ def git_cleanup(root: Path | None) -> dict[str, str]:
     return {
         "comment": comment,
         "cleanup": _git_setting(root, "commit.cleanup") or "default",
+        # Git sets this for its hooks when no editor is used (``-m``, ``-F``).
+        "edited": os.environ.get("GIT_EDITOR") != ":",
     }
 
 
@@ -129,6 +132,7 @@ def message_findings(
     stored: bool = False,
     comment: str = "#",
     cleanup: str = "default",
+    edited: bool = True,
 ) -> list[str]:
     """Findings for one commit message.
 
@@ -143,13 +147,14 @@ def message_findings(
     A message not yet stored is checked as Git will clean it up: ``comment`` is the
     effective ``core.commentChar``/``core.commentString`` and ``cleanup`` the
     ``commit.cleanup`` mode. ``strip`` drops comment lines, ``scissors`` cuts below the
-    scissors line, ``whitespace`` and ``verbatim`` keep both. The default mode depends on
-    whether the message is edited, which the hook cannot see: the header check assumes an
-    edited message and applies both. Attribution is checked in everything Git may keep: text
+    scissors line, ``whitespace`` and ``verbatim`` keep both. A message that is not ``edited``
+    is kept like ``whitespace`` in the default and ``scissors`` modes. Attribution is checked in everything Git may keep: text
     below the scissors line is left out only in ``scissors`` mode or when it is the diff of a
     verbose commit, and comment lines only in ``strip`` mode. ``--commits`` checks the entire
     stored message, including any diff Git retained.
     """
+    if not edited and cleanup in ("default", "scissors"):
+        cleanup = "whitespace"
     strip_comments = not stored and cleanup in ("default", "strip")
     scissors_message = message
     below: list[str] = []
@@ -158,7 +163,12 @@ def message_findings(
         prefix = re.escape(comment) if comment else "."
         scissors = re.compile(rf"(?m)^{prefix}{re.escape(_SCISSORS)}[ \t]*$")
         above, *below = scissors.split(message, maxsplit=1)
-        verbose_diff = bool(below) and re.search(r"(?m)^diff --git ", below[0]) is not None
+        # ``git commit -v``: a patch, or a submodule log with ``diff.submodule=log``.
+        verbose_diff = (
+            edited
+            and bool(below)
+            and re.search(r"(?m)^(?:diff --git |Submodule \S+ )", below[0]) is not None
+        )
         if cleanup == "scissors" or verbose_diff:
             scissors_message = above
     attributed = scissors_message
