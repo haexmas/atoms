@@ -46,6 +46,12 @@ The plan must carry the result as `## Reuse`, and its tasks must make every
 to live inside its molecule, so it exists once per molecule, and a test keeps
 the copies identical.
 
+## Do not commit the extension registry
+
+List `.specify/extensions/.registry` in `.gitignore`. The install hook skips an
+extension the registry already lists, so with the file committed a fresh checkout
+gets no commands, while the `before_plan` hook in `extensions.yml` asks for them.
+
 ## Removing
 
 `spaex remove` cannot undo the hook. Run `specify extension remove reuse` to

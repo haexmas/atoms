@@ -43,6 +43,12 @@ ten copies.
 forbids raw `<button>` outside the shared components, a colour-literal check).
 Such a check is the project's own, not part of this molecule.
 
+## Do not commit the extension registry
+
+List `.specify/extensions/.registry` in `.gitignore`. The install hook skips an
+extension the registry already lists, so with the file committed a fresh checkout
+gets no commands, while the `before_plan` hook in `extensions.yml` asks for them.
+
 ## Removing
 
 `spaex remove` cannot undo the hook. Run `specify extension remove design` to

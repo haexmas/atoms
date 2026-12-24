@@ -6,8 +6,8 @@ agent has to remember. A failing check reaches the agent
 inside its own loop, at the commit it is about to make.
 
 - Molecule id: `com.github.haexmas.atoms.code-checks`
-- Version: `0.4.2`
-- Delivered atoms: `.code-checks/check.py`, `.code-checks/commit_msg.py` and `.code-checks/rust_scan.py`
+- Version: `0.4.3`
+- Delivered atoms: `.code-checks/check.py`, `.code-checks/commit_msg.py`, `.code-checks/python_scan.py` and `.code-checks/rust_scan.py`
   (exclusive atoms, standard-library Python 3) and an `install_hook` that writes Git's `pre-commit` and
   `commit-msg` hooks.
 
@@ -54,8 +54,10 @@ exports nothing is a test file, whatever its name; one that defines tests and
 also exports something is production code with tests in it.
 
 `agent-attribution` enforces `general-coding`'s rule that agents leave no
-reference to themselves. It reads the commit message above the `git commit -v`
-scissors line and rejects a `Co-authored-by` trailer that names an agent
+reference to themselves. It reads everything Git may keep of the commit message: text below a scissors
+line is left out only when it is the diff of an edited `git commit -v` or an edited
+message is cleaned with `commit.cleanup=scissors`, and comment lines only with
+`commit.cleanup=strip`. It rejects a `Co-authored-by` trailer that names an agent
 (Claude, Copilot, Codex, Gemini, Cursor, Devin, Aider, …) and a "generated
 with/by" line that names one. A human co-author passes. Pull request
 descriptions and messages written on GitHub's web interface never reach a
@@ -142,7 +144,7 @@ diff of `.code-checks.json`.
 
 ## Removing
 
-`spaex remove` deletes the two files under `.code-checks/`. It cannot undo the
+`spaex remove` deletes the files under `.code-checks/`. It cannot undo the
 hooks: delete `pre-commit` and `commit-msg` from the directory
 `git rev-parse --git-path hooks` prints.
 `.code-checks.json` stays, because it is the repository's own file.
