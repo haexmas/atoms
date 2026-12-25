@@ -91,3 +91,15 @@ def test_test_module_after_a_literal_with_a_comment_opener_fails(repo: Path) -> 
 
     assert result.returncode == 1
     assert "lib.rs:3: inline-tests" in result.stdout
+
+
+@pytest.mark.parametrize("end", [b"", b")]", b"))]"])
+def test_scan_time_stays_linear_in_the_arguments_of_a_cfg(end: bytes) -> None:
+    start = time.perf_counter()
+    rust_inline_tests(b"#[cfg(all(" + b"test," * 100_000 + end)
+    assert time.perf_counter() - start < 5
+
+
+def test_a_test_cfg_after_another_cfg_on_the_same_item_is_found() -> None:
+    match = rust_inline_tests(b"#[cfg(unix)]\n#[cfg(test)]\nfn helper() {}\n")
+    assert match is not None and match.start() == 13
