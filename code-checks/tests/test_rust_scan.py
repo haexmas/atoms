@@ -66,7 +66,7 @@ def test_match_position_is_the_one_in_the_original_source() -> None:
     assert source[match.start() : match.start() + 12] == b"#[cfg(test)]"
 
 
-@pytest.mark.parametrize("unit", [b"/*", b"'", b'"', b"r#\"", b"fn a<'a>(x: &'a str) { let s = \"x\"; } // c\n"])
+@pytest.mark.parametrize("unit", [b"/*", b"'", b'"', b"r#\"", b"#[cfg(any(test, ", b"#[cfg(all(a(b(", b"fn a<'a>(x: &'a str) { let s = \"x\"; } // c\n"])
 def test_scan_time_stays_linear_on_hostile_input(unit: bytes) -> None:
     start = time.perf_counter()
     rust_inline_tests(unit * 100_000)
