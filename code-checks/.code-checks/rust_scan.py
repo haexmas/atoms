@@ -3,7 +3,8 @@
 Delivered by the ``com.github.haexmas.atoms.code-checks`` molecule; do not
 edit this copy, the next ``spaex install`` overwrites it.
 
-``#[cfg(test)]`` is looked for in code only. Comments (nested block comments
+``#[cfg(test)]``, ``#[cfg(all(test, ...))]`` and ``#[cfg(any(test, feature =
+...))]`` are looked for in code only. Comments (nested block comments
 included) and the text of string, byte-string, C-string, raw-string and
 character literals are blanked first, so an example in a doc comment or a
 string never counts, and a ``/*`` inside a string never hides code after it.
@@ -23,8 +24,27 @@ _CHAR = re.compile(
 )
 _STRING_END = re.compile(rb"\\.|\"", re.DOTALL)
 _BLOCK_COMMENT = re.compile(rb"/\*|\*/")
+# One argument of ``all(...)``: anything up to the next comma at its own level,
+# with up to three levels of parentheses (``not(unix)``, ``any(unix, not(x))``).
+_NESTED = rb"[^()\]]*"
+for _ in range(2):
+    _NESTED = rb"(?:[^()\]]|\(" + _NESTED + rb"\))*"
+_CFG_ARG = rb"(?:[^(),\]]|\(" + _NESTED + rb"\))+"
+# ``feature = "..."``; the name is a blanked literal by now, so only spaces.
+_FEATURE = rb"\s*feature\s*=\s*"
+# The predicates that build an item only for tests, or for tests and a feature
+# that exists for them (``e2e``, ``eval``): ``test``; ``all(...)`` with ``test``
+# as one of its own arguments; ``any(...)`` of ``test`` and features only.
+# ``any(target_os = "linux", test)`` is production code that tests also build,
+# and ``not(test)`` or a ``test`` nested deeper does not count.
+_TEST_CFG = (
+    rb"#\[cfg\(\s*(?:test"
+    rb"|all\((?:" + _CFG_ARG + rb",)*\s*test\s*(?:," + _CFG_ARG + rb")*,?\)"
+    rb"|any\((?:" + _FEATURE + rb",)*\s*test\s*(?:," + _FEATURE + rb")*(?:,\s*)?\)"
+    rb")\s*\)\]"
+)
 _INLINE_TEST = re.compile(
-    rb"#\[cfg\(test\)\]\s*(?:#\[[^\]]*\]\s*)*"
+    _TEST_CFG + rb"\s*(?:#\[[^\]]*\]\s*)*"
     rb"(?:pub(?:\([^)]*\))?\s+)?(?:mod\s+\w+\s*\{"
     rb"|(?:(?:default|async|unsafe|extern(?:\s*\"[^\"]*\")?)\s+)*"
     rb"(?:fn|impl|const|static|struct|enum|union|type|trait)\b)"

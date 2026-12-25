@@ -6,7 +6,7 @@ agent has to remember. A failing check reaches the agent
 inside its own loop, at the commit it is about to make.
 
 - Molecule id: `com.github.haexmas.atoms.code-checks`
-- Version: `0.4.7`
+- Version: `0.4.8`
 - Delivered atoms: `.code-checks/check.py`, `.code-checks/commit_msg.py`, `.code-checks/python_scan.py` and `.code-checks/rust_scan.py`
   (exclusive atoms, standard-library Python 3) and an `install_hook` that writes Git's `pre-commit` and
   `commit-msg` hooks.
@@ -32,7 +32,7 @@ every file that is not a test file:
 
 | Language              | Marker in a production file                                                      |
 | --------------------- | -------------------------------------------------------------------------------- |
-| Rust                  | `#[cfg(test)] mod x { … }` with a body, or a `#[cfg(test)]` function, `impl`, constant, static or type; the declaration `mod x;` is the intended form, and a `#[cfg(test)] use` passes; comments (nested block comments too) and string, raw-string and character literals are ignored |
+| Rust                  | `#[cfg(test)] mod x { … }` with a body, or a `#[cfg(test)]` function, `impl`, constant, static or type; `#[cfg(all(test, …))]` with `test` as one of its own arguments and `#[cfg(any(test, feature = "…"))]` of `test` and features only count the same, while `#[cfg(any(target_os = "linux", test))]` (production code tests also build), `not(test)` and a `test` nested deeper do not; the declaration `mod x;` is the intended form, and a `#[cfg(test)] use` passes; comments (nested block comments too) and string, raw-string and character literals are ignored |
 | Python                | a module-level `def test_…`, a `TestCase` subclass, or a `Test…` class with `test_…` methods |
 | C, C++                | `TEST`, `TEST_F`, `TEST_P`, `TEST_CASE`, `SCENARIO`, `BOOST_AUTO_TEST_CASE`, …   |
 | JavaScript, TypeScript | a test definition (`describe`/`it`/`test('…')`, `Deno.test(…)`) in a module that also exports something; `import.meta.vitest`. Markers inside strings, regex literals and comments do not count |

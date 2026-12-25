@@ -37,6 +37,43 @@ def test_rust_test_only_item_in_production_file_fails(repo: Path, item: str) -> 
     assert "lib.rs:3: inline-tests" in result.stdout
 
 
+@pytest.mark.parametrize(
+    "cfg",
+    [
+        'any(test, feature = "e2e")',
+        'any(feature = "e2e", test)',
+        "all(test, unix)",
+        'all(unix, test, not(feature = "slow"))',
+        'any(\n    test,\n    feature = "e2e",\n)',
+        'any(feature = "e2e", test, feature = "eval")',
+        "all(any(unix, windows), test)",
+    ],
+)
+@pytest.mark.parametrize(
+    "item",
+    [
+        "mod script {\n    pub fn run() {}\n}",
+        "pub(crate) fn helper() {}",
+        "impl Thing {\n    fn for_tests() -> Self { Thing }\n}",
+        "const LIMIT: usize = 3;",
+        "static CALLS: u8 = 0;",
+        "struct Fake;",
+        "enum Outcome { Done }",
+        "union Bits { a: u8 }",
+        "type Sink = Vec<String>;",
+        "trait Probe {}",
+    ],
+)
+def test_rust_item_gated_on_test_among_other_cfgs_fails(repo: Path, cfg: str, item: str) -> None:
+    (repo / "lib.rs").write_text(f"pub struct Thing;\n\n#[cfg({cfg})]\n{item}\n", encoding="utf-8")
+    git(repo, "add", ".")
+
+    result = run_check(repo)
+
+    assert result.returncode == 1
+    assert "lib.rs:3: inline-tests" in result.stdout
+
+
 def test_rust_test_only_method_inside_an_impl_fails(repo: Path) -> None:
     (repo / "lib.rs").write_text(
         "pub struct Thing;\n\nimpl Thing {\n    #[cfg(test)]\n"
@@ -62,6 +99,21 @@ def test_rust_test_only_method_inside_an_impl_fails(repo: Path) -> None:
         "#[cfg(not(test))]\nfn real_clock() {}\n",
         "pub struct Thing {\n    #[cfg(test)]\n    constant_seed: u64,\n}\n",
         "fn run() {\n    #[cfg(test)]\n    let implicit = 1;\n}\n",
+        # `test` among other predicates: declared, negated, nested or not `test` at all.
+        '#[cfg(any(test, feature = "e2e"))]\nmod script;\n',
+        '#[cfg(all(test, unix))]\npub(crate) mod script;\n',
+        '#[cfg(any(test, feature = "e2e"))]\npub use script::Script;\n',
+        '#[cfg(any(not(test), feature = "e2e"))]\nfn real_clock() {}\n',
+        '#[cfg(all(not(test), unix))]\nfn real_clock() {}\n',
+        '#[cfg(any(feature = "test", unix))]\nfn helper() {}\n',
+        "#[cfg(any(test_utils, unix))]\nfn helper() {}\n",
+        "#[cfg(all(unix, testing))]\nfn helper() {}\n",
+        '#[cfg(feature = "test")]\nfn helper() {}\n',
+        "#[cfg(any(unix, all(test, windows)))]\nfn helper() {}\n",
+        # Production code for a platform that tests build everywhere.
+        '#[cfg(any(target_os = "linux", target_os = "android", test))]\nfn parse() {}\n',
+        "#[cfg(any(windows, test))]\nfn split() {}\n",
+        '#[cfg(any(test, feature = "e2e", unix))]\nfn helper() {}\n',
     ],
 )
 def test_rust_production_file_without_test_only_items_passes(repo: Path, source: str) -> None:
