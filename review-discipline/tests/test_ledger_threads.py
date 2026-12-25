@@ -191,6 +191,15 @@ def test_an_anchor_that_is_not_in_the_file_is_refused_unless_the_code_was_remove
     assert result.returncode == 2 and "anchor not found" in result.stderr
     result = record_raw(repo, json.dumps([finding(removed_code=True)]))
     assert result.returncode == 2 and "still in the file" in result.stderr
+    assert "old lines around" in result.stderr
+
+
+def test_removed_code_that_still_stands_elsewhere_is_located_by_the_old_lines_around_it(repo: Path) -> None:
+    edit(repo, "pay.py", DOUBLED)
+    result = record_raw(repo, json.dumps([finding(removed_code=True)]))
+    assert result.returncode == 2 and "old lines around" in result.stderr
+    around = finding(anchor="    return total\n    total = order.price * order.qty", removed_code=True)
+    assert record(repo, around)["new"][0]["id"] == "RV-1"
 
 
 def test_forget_keeps_counting_even_when_the_ledger_is_corrupt(repo: Path) -> None:
