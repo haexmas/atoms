@@ -8,7 +8,7 @@ and mostly answered with something new. Here it is asked once per feature,
 before any code exists, and the operator sees the answer.
 
 - Molecule id: `com.github.haexmas.atoms.plan-reuse`
-- Version: `0.2.2`
+- Version: `0.2.3`
 - Delivered atoms: none. An `install_hook` adds the Spec Kit extension `reuse`
   from [`extension/`](extension/).
 - Requires: the [`speckit`](../speckit/) molecule, adopted first.
@@ -35,7 +35,8 @@ The plan must carry the result as `## Reuse`, and its tasks must make every
 
 A second mandatory hook, `after_tasks`, runs `/speckit-reuse-tasks`: it checks
 that `plan.md` carries `## Reuse` and that `tasks.md` extends what the section
-says, callers included, before the code that depends on it.
+says, callers included, before the code that depends on it. When it has to stop, it marks
+`tasks.md` as blocked until the check passes.
 
 ## Relation to other molecules
 
