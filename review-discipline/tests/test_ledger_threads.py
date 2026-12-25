@@ -151,3 +151,34 @@ def test_a_resolved_thread_does_not_settle_a_finding_whose_anchor_is_ambiguous(r
     assert [e["id"] for e in out["ambiguous"]] == ["RV-1"]
     assert out["fixed"] == out["rejected"] == []
     assert [e["id"] for e in ok(repo, "prior")["open"]] == ["RV-1"]
+
+
+def test_resolving_a_thread_on_deleted_code_dismisses_it_for_good(repo: Path) -> None:
+    removed = finding(anchor="audit(order)")  # not in the file: the change removed it
+    record(repo, removed)
+    ok(repo, "link", "RV-1", "--thread", "disc-7")
+    out = threads(repo, {"thread": "disc-7", "resolved": True})
+    assert [e["id"] for e in out["rejected"]] == ["RV-1"]
+    assert record(repo, removed)["suppressed"][0]["id"] == "RV-1"
+
+
+def test_a_removed_file_does_not_prove_a_fix(repo: Path) -> None:
+    record(repo, finding())
+    ok(repo, "link", "RV-1", "--thread", "disc-7")
+    edit(repo, "pay.py", None)
+    out = threads(repo, {"thread": "disc-7", "resolved": True})
+    assert [e["id"] for e in out["ambiguous"]] == ["RV-1"] and out["fixed"] == []
+
+
+def test_a_finding_keeps_its_thread(repo: Path) -> None:
+    record(repo, finding())
+    ok(repo, "link", "RV-1", "--thread", "disc-7")
+    ok(repo, "link", "RV-1", "--thread", "disc-7")
+    result = run(repo, "link", "RV-1", "--thread", "disc-8")
+    assert result.returncode == 2 and "disc-7" in result.stderr
+
+
+def test_forget_does_not_hand_out_an_old_id_again(repo: Path) -> None:
+    record(repo, finding())
+    ok(repo, "forget")
+    assert record(repo, finding(key="other"))["new"][0]["id"] == "RV-2"
