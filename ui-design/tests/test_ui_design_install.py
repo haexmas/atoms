@@ -7,6 +7,7 @@ test is when the installer calls it and with which arguments, not Spec Kit.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -254,3 +255,84 @@ def test_reports_an_integration_spec_kit_did_not_register(
 
     assert result.returncode == 1
     assert "codex" in result.stderr
+
+
+def link_to_dev_cache(project: Path, link: str, cached: str) -> Path:
+    """Leave a command the way ``extension add --dev`` does: a symlink into its cache."""
+    source = project / ".specify" / "extensions" / "design" / ".specify-dev" / cached
+    source.parent.mkdir(parents=True)
+    source.write_text(f"content of {cached}\n", encoding="utf-8")
+    path = project / link
+    path.parent.mkdir(parents=True)
+    path.symlink_to(os.path.relpath(source, path.parent))
+    return path
+
+
+@pytest.mark.parametrize(
+    ("link", "cached"),
+    [
+        (".claude/skills/speckit-x/SKILL.md", "agent-commands/claude/speckit-x/SKILL.md"),
+        (".github/agents/speckit.x.agent.md", "agent-commands/copilot/speckit.x.agent.md"),
+        (".tabnine/agent/commands/speckit.x.toml", "agent-commands/tabnine/speckit.x.toml"),
+        (".agents/skills/speckit-x/SKILL.md", "extension-skills/speckit-x/SKILL.md"),
+    ],
+)
+def test_replaces_links_to_the_dev_cache_with_regular_files(
+    project: Path, link: str, cached: str
+) -> None:
+    register(project, EXTENSION_VERSION)
+    command = link_to_dev_cache(project, link, cached)
+
+    result = run_install(project, None)
+
+    assert result.returncode == 0, result.stderr
+    assert not command.is_symlink()
+    assert command.read_text(encoding="utf-8") == f"content of {cached}\n"
+    assert not (project / ".specify" / "extensions" / "design" / ".specify-dev").exists()
+
+
+def test_replaces_links_a_fresh_add_creates(project: Path, tmp_path: Path) -> None:
+    cached = ".specify/extensions/design/.specify-dev/agent-commands/claude/speckit-x"
+    bin_dir = fake_tool(
+        tmp_path,
+        "uv",
+        then=f"PATH=/usr/bin:/bin; mkdir -p {cached} .claude/skills/speckit-x; "
+        f"echo x > {cached}/SKILL.md; "
+        f"ln -s ../../../{cached}/SKILL.md .claude/skills/speckit-x/SKILL.md",
+    )
+
+    result = run_install(project, bin_dir)
+
+    command = project / ".claude" / "skills" / "speckit-x" / "SKILL.md"
+    assert result.returncode == 0, result.stderr
+    assert not command.is_symlink()
+    assert command.read_text(encoding="utf-8") == "x\n"
+
+
+def test_keeps_the_dev_cache_while_a_command_file_is_not_found(project: Path) -> None:
+    register(project, EXTENSION_VERSION)
+    command = link_to_dev_cache(
+        project, "elsewhere/speckit-x/SKILL.md", "agent-commands/new/speckit-x/SKILL.md"
+    )
+
+    result = run_install(project, None)
+
+    assert result.returncode == 0, result.stderr
+    assert command.read_text(encoding="utf-8")
+
+
+def test_leaves_other_symlinks_alone(project: Path) -> None:
+    register(project, EXTENSION_VERSION)
+    command = link_to_dev_cache(
+        project, ".claude/skills/speckit-x/SKILL.md", "agent-commands/claude/speckit-x/SKILL.md"
+    )
+    own = project / "own.md"
+    own.write_text("own\n", encoding="utf-8")
+    command.unlink()
+    command.symlink_to(own)
+
+    result = run_install(project, None)
+
+    assert result.returncode == 0, result.stderr
+    assert command.is_symlink()
+    assert own.read_text(encoding="utf-8") == "own\n"
