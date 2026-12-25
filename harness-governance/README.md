@@ -5,7 +5,7 @@ features with Spec Kit: how external content gets in, who may change what
 agents read, and how the constitution relates to specifications.
 
 - Molecule id: `com.github.haexmas.atoms.harness-governance`
-- Version: `1.0.3`
+- Version: `1.1.0`
 - Delivered atoms: six fragments under `atoms.behavior`.
 
 | Fragment | Rule |
@@ -16,6 +16,10 @@ agents read, and how the constitution relates to specifications.
 | `speckit-workflow-adherence` | The project's declared Spec Kit workflow is followed for every primary task. |
 | `constitution-supersedes-spec-preferences` | Where a spec conflicts with a principle, the principle wins. |
 | `constitution-enforcement-tooling` | `/speckit-analyze` checks against the constitution; future CI checks committed files. |
+
+Since 1.1.0, `self-modifying-instructions-review-gated` lets an agent merge such
+a change when the operator asks for the merge of that specific change;
+`general-coding` 0.7.0 says the same for pull requests.
 
 The fragments came out of [`spaex-constitution`](../spaex-constitution/) with
 their text unchanged. Since 1.0.2 they name the files and commands of the
