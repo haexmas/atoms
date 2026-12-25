@@ -137,8 +137,10 @@ this molecule; spaex never writes it.
 
 From then on a new file must obey the rules, a baselined file may shrink but
 not grow, and an entry that is no longer needed (the file was split, moved or
-deleted) is itself a finding of the full run. The baseline therefore only
-shrinks. `--baseline` is the operator's command: an agent that runs it to make
+deleted) is itself a finding of the full run. An unedited baseline therefore
+only shrinks. The check reads `.code-checks.json` from the same checkout as the
+files, so a change that raises an entry passes it, in CI too: review has to
+refuse such a diff. `--baseline` is the operator's command: an agent that runs it to make
 a finding disappear has not fixed anything, and the change shows up in the
 diff of `.code-checks.json`.
 
