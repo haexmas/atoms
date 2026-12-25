@@ -102,7 +102,7 @@ they concern. Each is a set of `atoms.behavior` fragments, one file per rule.
   for everything on `main`, no squash merges.
 - [`com.github.haexmas.atoms.harness-governance`](harness-governance/) — for a
   repository that uses spaex and Spec Kit: pinned external references, opt-in
-  per project, reviewed changes to what agents read, the declared Spec Kit
+  per project, gated changes to what agents read, the declared Spec Kit
   workflow, and the constitution's precedence over specifications.
 - [`com.github.haexmas.atoms.spaex-constitution`](spaex-constitution/) — for
   the spaex project itself: amendment procedure, versioning, project identity
