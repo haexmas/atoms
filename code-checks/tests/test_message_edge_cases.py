@@ -21,13 +21,17 @@ def findings(message: str, **settings) -> list[str]:
 
 @pytest.mark.parametrize("prefix", ["#", ";"])
 def test_an_auto_comment_prefix_is_read_off_the_template(prefix):
-    message = f"{prefix} note\nfeat: x\n\n{prefix} Please enter the message\n{prefix}\n"
-    assert not findings(message, comment="")
+    template = f"{prefix} Please enter the message\n{prefix}\n{prefix} On branch main\n"
+    assert not findings(f"{prefix} note\nfeat: x\n\n{template}", comment="")
 
 
-def test_git_explanation_lines_show_that_a_verbose_diff_will_be_cut():
-    message = f"feat: x\n\n#{SCISSORS}# Keep the line above.\ndiff --git a/a b/a\n+{AGENT}\n"
-    assert not findings(message, edited=False)
+def test_a_single_trailing_line_is_not_taken_for_the_template():
+    assert findings("# retained header\nfeat: x\n# retained last line\n", comment="")
+
+
+def test_a_message_quoting_a_verbose_template_is_still_checked_whole():
+    message = f"feat: x\n\n#{SCISSORS}# cut\ndiff --git a/a b/a\n{AGENT}\n"
+    assert findings(message, edited=False)
 
 
 def test_a_comment_string_ending_in_a_space_is_matched_exactly(monkeypatch):
