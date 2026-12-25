@@ -6,7 +6,7 @@ agent has to remember. A failing check reaches the agent
 inside its own loop, at the commit it is about to make.
 
 - Molecule id: `com.github.haexmas.atoms.code-checks`
-- Version: `0.4.5`
+- Version: `0.4.7`
 - Delivered atoms: `.code-checks/check.py`, `.code-checks/commit_msg.py`, `.code-checks/python_scan.py` and `.code-checks/rust_scan.py`
   (exclusive atoms, standard-library Python 3) and an `install_hook` that writes Git's `pre-commit` and
   `commit-msg` hooks.
@@ -57,7 +57,9 @@ also exports something is production code with tests in it.
 reference to themselves. It reads everything Git may keep of the commit message: text below a scissors
 line is left out only when it is the diff of an edited `git commit -v` or an edited
 message is cleaned with `commit.cleanup=scissors`, and comment lines only with
-`commit.cleanup=strip`. It rejects a `Co-authored-by` trailer that names an agent
+`commit.cleanup=strip`. Where the hook cannot tell whether Git drops a line, it reports
+it: notes left below the scissors line of a `git commit -v` after deleting the diff,
+and `git commit --edit` with `GIT_EDITOR=:`. It rejects a `Co-authored-by` trailer that names an agent
 (Claude, Copilot, Codex, Gemini, Cursor, Devin, Aider, …) and a "generated
 with/by" line that names one. A human co-author passes. Pull request
 descriptions and messages written on GitHub's web interface never reach a

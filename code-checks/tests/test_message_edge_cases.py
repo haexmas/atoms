@@ -22,7 +22,12 @@ def findings(message: str, **settings) -> list[str]:
 @pytest.mark.parametrize("prefix", ["#", ";"])
 def test_an_auto_comment_prefix_is_read_off_the_template(prefix):
     template = f"{prefix} Please enter the message\n{prefix}\n{prefix} On branch main\n"
-    assert not findings(f"{prefix} note\nfeat: x\n\n{template}", comment="")
+    # Git moves on from "#" only when a line of the message starts with it.
+    assert not findings(f"{prefix} note\nfeat: x\n\n# kept\n\n{template}", comment="")
+
+
+def test_trailing_prose_is_not_taken_for_a_prefix_git_had_no_reason_to_pick():
+    assert findings("@ retained header\nfeat: x\n\n@\n@ body\n@ tail\n", comment="")
 
 
 def test_a_single_trailing_line_is_not_taken_for_the_template():
@@ -52,3 +57,25 @@ def test_the_comment_string_keeps_its_trailing_space(tmp_path, monkeypatch):
 def test_a_declared_source_encoding_is_respected():
     data = '# coding: shift_jis\nx = """ソ"""\ndef test_real(): pass\ny = """tail"""\n'
     assert b"def test_real" in python_scan.blank_literals(data.encode("shift_jis"))
+
+
+@pytest.mark.parametrize("quote", ["'", '"'])
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_a_continued_string_holding_triple_quotes_hides_no_code(quote, newline):
+    triple = ('"' if quote == "'" else "'") * 3
+    data = f"s = {quote}{triple}\\\nvalue{quote}\ndef test_real():\n    {triple}doc{triple}\n"
+    assert b"def test_real" in python_scan.blank_literals(data.replace("\n", newline).encode())
+
+
+@pytest.mark.parametrize("prefix", ["f", "F", "rf", "fR", "t"])
+@pytest.mark.parametrize("triple", ["\"\"\"", "\'\'\'"])
+def test_triple_quotes_inside_an_f_string_expression_do_not_close_it(prefix, triple):
+    inner = "'" + triple + "'" if triple[0] == '"' else '"' + triple + '"'
+    data = f"x = {prefix}{triple}{{{{a}}}} {{{inner}:{{w}}}}{triple}\ndef test_real():\n    {triple}doc{triple}\n"
+    assert b"def test_real" in python_scan.blank_literals(data.encode())
+
+
+def test_test_code_quoted_in_an_f_string_stays_hidden():
+    data = b'x = f"""{y}\ndef test_quoted(): {{\n"""\ndef real(): pass\n'
+    blanked = python_scan.blank_literals(data)
+    assert b"test_quoted" not in blanked and b"def real" in blanked
