@@ -65,10 +65,12 @@ def test_an_open_finding_the_reviewer_did_not_raise_again_is_carried_over(repo: 
 def test_matches_links_a_finding_whose_code_was_edited_to_a_rejected_one(repo: Path) -> None:
     record(repo, finding())
     ok(repo, "reject", "RV-1", "--reason", "by design", "--by", "mara")
+    edit(repo, "pay.py", SOURCE.replace("order.qty", "order.quantity"))
     edited = finding(anchor="    total = order.price * order.quantity", matches="RV-1")
     out = record(repo, edited)
     assert titles(out["suppressed"]) == ["RV-1"] and out["new"] == []
     # A finding with another key is another problem, linked or not.
+    edit(repo, "pay.py", SOURCE + "    total = order.cost()\n")
     other = finding(anchor="    total = order.cost()", key="total-uses-cost")
     assert titles(record(repo, other)["new"]) == ["RV-2"]
     assert titles(record(repo, finding())["suppressed"]) == ["RV-1"]
@@ -77,6 +79,7 @@ def test_matches_links_a_finding_whose_code_was_edited_to_a_rejected_one(repo: P
 def test_the_same_key_follows_its_code_to_a_new_anchor_without_a_link(repo: Path) -> None:
     record(repo, finding())
     ok(repo, "reject", "RV-1", "--reason", "by design", "--by", "mara")
+    edit(repo, "pay.py", SOURCE.replace("order.qty", "order.quantity"))
     moved = finding(anchor="    total = order.price * order.quantity", title="Reworded")
     out = record(repo, moved)
     assert titles(out["suppressed"]) == ["RV-1"] and out["new"] == []

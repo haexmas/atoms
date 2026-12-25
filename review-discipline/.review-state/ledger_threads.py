@@ -90,9 +90,10 @@ def apply_threads(
 
     ``located(entry)`` is (number of places the anchor matches, whether the file exists). A
     finding whose code was there when it was reported is fixed when that code is gone from the
-    file, else dismissed. One about deleted code (``anchored`` false) is the other way round.
-    A file that is gone (deleted or moved) proves nothing, and neither does a missing anchor on
-    a finding recorded before ``anchored`` existed: both are left open for inspection.
+    file, else dismissed. One about deleted code (``anchored`` false) is fixed when exactly
+    that code is back. Everything else proves nothing and is left open for inspection: the
+    file is gone, the deleted code is still absent (it may be fixed differently), or a finding
+    recorded before ``anchored`` existed has no anchor left.
     """
     out: dict[str, list[Any]] = {"fixed": [], "rejected": [], "unknown": []}
     by_thread = {e["thread"]: e for e in ledger["findings"] if e.get("thread")}
@@ -105,12 +106,12 @@ def apply_threads(
             continue
         matches, file_exists = located(entry)
         anchored = entry.get("anchored")
-        gone_unproven = matches == 0 and anchored is not False and not (anchored and file_exists)
-        if matches > 1 or gone_unproven:
+        proven = matches == 1 or (matches == 0 and bool(anchored) and file_exists)
+        if not proven:
             out.setdefault("ambiguous", []).append(summary(entry))
             continue
         if anchored is False:
-            fixed, why = matches == 1, "the removed code is back" if matches else "nothing changed"
+            fixed, why = True, "the removed code is back"
         else:
             fixed = matches == 0
             why = "the code is gone" if fixed else "the code is unchanged"

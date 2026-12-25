@@ -5,7 +5,7 @@ features with Spec Kit: how external content gets in, who may change what
 agents read, and how the constitution relates to specifications.
 
 - Molecule id: `com.github.haexmas.atoms.harness-governance`
-- Version: `1.0.2`
+- Version: `1.0.3`
 - Delivered atoms: six fragments under `atoms.behavior`.
 
 | Fragment | Rule |

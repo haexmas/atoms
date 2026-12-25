@@ -59,7 +59,7 @@ gets no commands, while the `before_plan` hook in `extensions.yml` asks for them
 ## Removing
 
 `spaex remove` cannot undo the hook. Run `specify extension remove reuse` to
-take the command and the `before_plan` hook out again.
+take both commands and the `before_plan` and `after_tasks` hooks out again.
 
 ## Adopting
 
