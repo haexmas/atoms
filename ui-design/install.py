@@ -14,6 +14,12 @@ hook then registers the enabled extensions for every installed integration
 the registry does not list this extension for, through the same Spec Kit
 call ``integration use`` makes, without changing the active integration.
 
+Spec Kit adds a local extension in dev mode only (``--dev``), which writes the
+active integration's commands as symlinks into a cache. Committed, such a link
+is a one-line text file wherever Git creates no symlinks, so the hook puts the
+commands in their place. It does so on every run, which also repairs a
+repository an earlier version of this hook left with links.
+
 The file is identical in every molecule that ships an extension: an install
 hook has to live inside its molecule, so it cannot be shared. It takes the
 extension's id and version from ``extension.yml`` and its name in messages
@@ -138,6 +144,34 @@ def _register_for_other_integrations(extension_id: str) -> int:
     return 0
 
 
+def _replace_dev_links(extension_id: str) -> None:
+    """Turn the command symlinks of a dev-mode add into regular files and drop their cache."""
+    cache = _SPECIFY_DIR / "extensions" / extension_id / ".specify-dev"
+    all_found = True
+    for root in (*cache.glob("agent-commands/*"), cache / "extension-skills"):
+        for source in [path for path in root.rglob("*") if path.is_file()]:
+            name = source.relative_to(root)
+            # Where Spec Kit's integrations keep commands: `.claude/skills`,
+            # `.tabnine/agent/commands`, and for Hermes alone the home directory.
+            commands = [
+                path
+                for path in (
+                    *Path().glob(f".*/*/{name.as_posix()}"),
+                    *Path().glob(f".*/*/*/{name.as_posix()}"),
+                    Path.home() / ".hermes" / "skills" / name,
+                )
+                if path.exists()
+            ]
+            for command in commands:
+                if command.is_symlink() and command.resolve() == source.resolve():
+                    command.unlink()
+                    shutil.copyfile(source, command)
+            all_found = all_found and bool(commands)
+    # A command that was not found may still be a link into the cache.
+    if all_found:
+        shutil.rmtree(cache, ignore_errors=True)
+
+
 def install() -> int:
     if not _SPECIFY_DIR.is_dir():
         print(
@@ -150,6 +184,7 @@ def install() -> int:
     version = _extension_field("version")
     if _registry_entry(extension_id).get("version") == version:
         print(f"{_MOLECULE}: Spec Kit extension '{extension_id}' {version} is installed.")
+        _replace_dev_links(extension_id)
         return _register_for_other_integrations(extension_id)
     cli = _specify_cli()
     if cli is None:
@@ -168,6 +203,7 @@ def install() -> int:
             file=sys.stderr,
         )
         return 1
+    _replace_dev_links(extension_id)
     return _register_for_other_integrations(extension_id)
 
 
