@@ -47,6 +47,8 @@ def test_rust_test_only_item_in_production_file_fails(repo: Path, item: str) -> 
         'any(\n    test,\n    feature = "e2e",\n)',
         'any(feature = "e2e", test, feature = "eval")',
         "all(any(unix, windows), test)",
+        'any(test, feature = "test-support")',
+        'any(test, feature = "__internal_testing", feature = "everyday-eval")',
     ],
 )
 @pytest.mark.parametrize(
@@ -114,6 +116,11 @@ def test_rust_test_only_method_inside_an_impl_fails(repo: Path) -> None:
         '#[cfg(any(target_os = "linux", target_os = "android", test))]\nfn parse() {}\n',
         "#[cfg(any(windows, test))]\nfn split() {}\n",
         '#[cfg(any(test, feature = "e2e", unix))]\nfn helper() {}\n',
+        # A feature that ships, also next to one for tests; `latest` only contains `test`.
+        '#[cfg(any(feature = "std", test))]\nimpl Error for Thing {}\n',
+        '#[cfg(any(test, feature = "embed-migrations"))]\npub static MIGRATOR: u8 = 0;\n',
+        '#[cfg(any(test, feature = "e2e", feature = "alloc"))]\nfn helper() {}\n',
+        '#[cfg(any(test, feature = "latest"))]\nfn helper() {}\n',
     ],
 )
 def test_rust_production_file_without_test_only_items_passes(repo: Path, source: str) -> None:
