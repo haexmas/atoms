@@ -1,7 +1,7 @@
 {
   "spaex_version": "4",
   "id": "com.github.haexmas.atoms.review-discipline",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "priority": 20,
   "atoms": {
     "behavior": [
@@ -18,7 +18,8 @@
     ],
     "review_state": [
       ".review-state/review_state.py",
-      ".review-state/ledger_store.py"
+      ".review-state/ledger_store.py",
+      ".review-state/ledger_threads.py"
     ]
   }
 }

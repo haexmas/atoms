@@ -7,7 +7,7 @@ the reviewer can run on the same branch or pull request as often as you like.
 - Molecule id: `com.github.haexmas.atoms.review-discipline`
 - Version: `0.3.3`
 - Delivered atoms: ten fragments under `atoms.behavior`, and
-  `.review-state/review_state.py` plus its `.review-state/ledger_store.py` helper (storage, validation and the lock)
+  `.review-state/review_state.py` plus its `.review-state/ledger_store.py` and `.review-state/ledger_threads.py` helpers (storage, validation and the lock; thread links)
   under the exclusive category `review_state` (standard-library Python 3.11 or
   later, written verbatim to the consumer's repo root; the main script is wrapped
   at 100 columns, marked `# fmt: off` so a consumer's formatter leaves it alone,
@@ -64,7 +64,11 @@ but this run did not raise it) and a count `below_threshold`. Only `new` and
 reads from the platform (`glab api`, `gh api`): a JSON array of
 `{"thread": "<id>", "resolved": true, "resolved_by": "<name>"}`. A thread the
 author resolved settles its finding: fixed when its code is gone, otherwise
-dismissed by the author. The ledger itself never talks to a platform.
+dismissed by the author. For a finding about deleted code it is the reverse:
+fixed only when the code is back. A finding whose file is gone (deleted or
+moved) stays open as `ambiguous`. A finding keeps its thread: `link` refuses a
+second one until `reopen` drops the first. `forget` keeps counting ids, so an
+old id never names a new finding. The ledger itself never talks to a platform.
 
 `reconcile`, `record` and `threads` compare findings with the files, so they
 refuse a working tree with uncommitted changes, untracked files included (`--allow-dirty` overrides),
