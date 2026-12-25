@@ -12,7 +12,7 @@ agents read, and how the constitution relates to specifications.
 | -------- | ---- |
 | `cross-repo-refs-pin-immutable-revisions` | A reference to an external harness repository pins a full commit SHA. |
 | `external-sources-opt-in-per-project` | External harness content applies only where the project's own allowlist grants it. |
-| `self-modifying-instructions-review-gated` | A change to anything agents read on later runs lands as a reviewed diff. |
+| `self-modifying-instructions-review-gated` | A change to anything agents read on later runs lands as a proposed diff that a human merges, or an agent at the operator's specific request. |
 | `speckit-workflow-adherence` | The project's declared Spec Kit workflow is followed for every primary task. |
 | `constitution-supersedes-spec-preferences` | Where a spec conflicts with a principle, the principle wins. |
 | `constitution-enforcement-tooling` | `/speckit-analyze` checks against the constitution; future CI checks committed files. |
