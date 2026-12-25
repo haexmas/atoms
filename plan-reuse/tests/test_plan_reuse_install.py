@@ -31,6 +31,13 @@ def test_extension_declares_a_mandatory_before_plan_hook() -> None:
     assert (EXTENSION_DIR / "commands" / "speckit.reuse.plan.md").is_file()
 
 
+def test_extension_checks_the_tasks_after_they_are_generated() -> None:
+    manifest = (EXTENSION_DIR / "extension.yml").read_text(encoding="utf-8")
+
+    assert "  after_tasks:\n    command: speckit.reuse.tasks\n    optional: false\n" in manifest
+    assert (EXTENSION_DIR / "commands" / "speckit.reuse.tasks.md").is_file()
+
+
 def test_installer_adds_this_molecules_extension(tmp_path: Path) -> None:
     project = tmp_path / "project"
     (project / ".specify").mkdir(parents=True)
@@ -64,7 +71,7 @@ def test_installer_skips_when_this_extension_version_is_registered(tmp_path: Pat
     project = tmp_path / "project"
     (project / ".specify" / "extensions").mkdir(parents=True)
     (project / ".specify" / "extensions" / ".registry").write_text(
-        json.dumps({"extensions": {"reuse": {"version": "0.1.0"}, "design": {"version": "9"}}}),
+        json.dumps({"extensions": {"reuse": {"version": "0.2.0"}, "design": {"version": "9"}}}),
         encoding="utf-8",
     )
 
