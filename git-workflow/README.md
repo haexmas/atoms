@@ -7,7 +7,7 @@ logged in and the active one lacks the permission, while keeping the task's
 authorization unchanged.
 
 - Molecule id: `com.github.haexmas.atoms.git-workflow`
-- Version: `1.1.1`
+- Version: `1.1.2`
 - Delivered atoms: four fragments under `atoms.behavior`.
 
 | Fragment | Rule |

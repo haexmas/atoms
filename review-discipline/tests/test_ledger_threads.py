@@ -153,13 +153,15 @@ def test_a_resolved_thread_does_not_settle_a_finding_whose_anchor_is_ambiguous(r
     assert [e["id"] for e in ok(repo, "prior")["open"]] == ["RV-1"]
 
 
-def test_resolving_a_thread_on_deleted_code_dismisses_it_for_good(repo: Path) -> None:
-    removed = finding(anchor="audit(order)")  # not in the file: the change removed it
+def test_resolving_a_thread_on_deleted_code_leaves_it_open_until_a_person_decides(repo: Path) -> None:
+    removed = finding(anchor="audit(order)", removed_code=True)
     record(repo, removed)
     ok(repo, "link", "RV-1", "--thread", "disc-7")
     out = threads(repo, {"thread": "disc-7", "resolved": True})
-    assert [e["id"] for e in out["rejected"]] == ["RV-1"]
-    assert record(repo, removed)["suppressed"][0]["id"] == "RV-1"
+    assert [e["id"] for e in out["ambiguous"]] == ["RV-1"] and out["rejected"] == []
+    assert record(repo, removed)["still_open"][0]["thread"] == "disc-7"  # not posted again
+    edit(repo, "pay.py", SOURCE + "audit(order)\n")
+    assert [e["id"] for e in threads(repo, {"thread": "disc-7", "resolved": True})["fixed"]] == ["RV-1"]
 
 
 def test_a_removed_file_does_not_prove_a_fix(repo: Path) -> None:
@@ -182,3 +184,20 @@ def test_forget_does_not_hand_out_an_old_id_again(repo: Path) -> None:
     record(repo, finding())
     ok(repo, "forget")
     assert record(repo, finding(key="other"))["new"][0]["id"] == "RV-2"
+
+
+def test_an_anchor_that_is_not_in_the_file_is_refused_unless_the_code_was_removed(repo: Path) -> None:
+    result = record_raw(repo, json.dumps([finding(anchor="charge(totl)")]))
+    assert result.returncode == 2 and "anchor not found" in result.stderr
+    result = record_raw(repo, json.dumps([finding(removed_code=True)]))
+    assert result.returncode == 2 and "still in the file" in result.stderr
+
+
+def test_forget_keeps_counting_even_when_the_ledger_is_corrupt(repo: Path) -> None:
+    record(repo, finding())
+    ledger = next((repo / ".git" / "review-state").glob("*.json"))
+    data = json.loads(ledger.read_text(encoding="utf-8"))
+    data["version"] = 99
+    ledger.write_text(json.dumps(data), encoding="utf-8")
+    ok(repo, "forget")
+    assert record(repo, finding())["new"][0]["id"] == "RV-2"

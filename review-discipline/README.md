@@ -5,7 +5,7 @@ review from raising again what the author fixed or the operator rejected, so
 the reviewer can run on the same branch or pull request as often as you like.
 
 - Molecule id: `com.github.haexmas.atoms.review-discipline`
-- Version: `0.3.3`
+- Version: `0.4.0`
 - Delivered atoms: ten fragments under `atoms.behavior`, and
   `.review-state/review_state.py` plus its `.review-state/ledger_store.py` and `.review-state/ledger_threads.py` helpers (storage, validation and the lock; thread links)
   under the exclusive category `review_state` (standard-library Python 3.11 or
@@ -40,7 +40,7 @@ stands for that.
 
 ```text
 review_state.py threads < states.json     # threads the author resolved close their findings
-review_state.py reconcile                 # open findings whose code is gone become fixed
+review_state.py reconcile                 # open findings whose anchor is missing or ambiguous are listed for inspection
 review_state.py prior                     # open, fixed and rejected findings, last reviewed commit
 review_state.py record --reviewed <sha> < findings.json   # sort a run's findings against the ledger
 review_state.py link RV-3 --thread <id>   # remember the thread a finding was posted as
@@ -52,7 +52,7 @@ A finding is a JSON object: `key` (a stable name for the problem), `file`, `anch
 concerns, without diff markers), `title`, `details`, `tag` (`bug`, `security`,
 `performance`, `maintainability`, `compatibility`, `architecture`,
 `standards`), `severity`, `confidence`, `start_line`, optionally `end_line`,
-`proposal` and `matches` (the id of an earlier finding it is the same as).
+`removed_code`, `proposal` and `matches` (the id of an earlier finding it is the same as).
 The `key` is chosen once per problem and reused in later runs; `prior` lists it.
 
 `record` answers with six buckets: `new`, `reopened` (a fixed finding that
@@ -63,12 +63,15 @@ but this run did not raise it) and a count `below_threshold`. Only `new` and
 `threads` takes the state of the linked review threads, which the reviewer
 reads from the platform (`glab api`, `gh api`): a JSON array of
 `{"thread": "<id>", "resolved": true, "resolved_by": "<name>"}`. A thread the
-author resolved settles its finding: fixed when its code is gone, otherwise
-dismissed by the author. For a finding about deleted code it is the reverse:
-fixed only when the code is back. A finding whose file is gone (deleted or
-moved) stays open as `ambiguous`. A finding keeps its thread: `link` refuses a
-second one until `reopen` drops the first. `forget` keeps counting ids, so an
-old id never names a new finding. The ledger itself never talks to a platform.
+author resolved settles its finding: fixed when its code is gone from the
+file, otherwise dismissed by the author. A finding about deleted code is marked
+`"removed_code": true` when recorded (any other anchor must be found) and is
+fixed only when exactly that code is back. Where the code proves nothing, the
+finding stays open as `ambiguous`: its file is gone (deleted or moved), the
+deleted code is still absent, or it was recorded by an older script and its
+anchor is missing. A finding keeps its thread: `link` refuses a second one
+until `reopen` drops the first. `forget` keeps counting ids, so an old id never
+names a new finding. The ledger itself never talks to a platform.
 
 `reconcile`, `record` and `threads` compare findings with the files, so they
 refuse a working tree with uncommitted changes, untracked files included (`--allow-dirty` overrides),

@@ -17,7 +17,7 @@ Commands (all print JSON, except ``status``):
     fix ID               a person marks a finding fixed
     reopen ID            take a fixed or rejected finding back
     status               the ledger as one line per finding
-    forget               delete the ledger of this scope
+    forget               drop the findings of this scope (ids keep counting)
 
 ``reconcile``, ``record`` and ``threads`` compare findings with the files, so
 they refuse a working tree with uncommitted changes (``--allow-dirty``); and
@@ -172,20 +172,28 @@ def parse_finding(raw: Any, index: int) -> dict[str, Any]:
             f"{where}: `start_line` and `end_line` must be lines, end not before start"
         )
     path = _repo_file(file)  # refuses a path that leaves the repository
-    anchored = False
+    removed = raw.get("removed_code", False)
+    if not isinstance(removed, bool):
+        raise LedgerError(f"{where}: `removed_code` must be true or false")
     if path is not None:
         try:
             _git("ls-files", "--error-unmatch", "--", file)
         except LedgerError as error:
             raise LedgerError(f"{file}: finding anchors must refer to a tracked file") from error
         matches = anchor_matches(file, anchor)
-        anchored = matches == 1
         if matches > 1:
             raise LedgerError(f"{file}: anchor matches multiple locations; add more context")
+    if anchor_matches(file, anchor) != (0 if removed else 1):
+        raise LedgerError(
+            f"{file}: the anchor is still in the file, so it is not `removed_code`"
+            if removed
+            else f"{file}: anchor not found; quote the current lines, or set `removed_code` "
+            "for a finding about deleted code"
+        )
     return {
         "file": file,
         "anchor": anchor,
-        "anchored": anchored,
+        "anchored": not removed,
         "problem_key": problem_key,
         "fingerprint": fingerprint(problem_key),
         "title": require(raw, "title", str, where),
@@ -239,11 +247,10 @@ def _located(entry: dict[str, Any]) -> tuple[int, bool]:
 
 def forget(path: Path, scope: str) -> None:
     """Drop the findings but keep counting ids, so a delayed `reject RV-3` hits nothing new."""
-    try:
-        ledger = load(path, scope)
-        used = ledger.get("offset", 0) + len(ledger["findings"])
-    except LedgerError:
-        used = 0  # a corrupt ledger has no count to keep
+    text = path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
+    # Read as text, not loaded: a corrupt ledger is what `forget` is recommended for.
+    counts = re.findall(r'"(?:id": *"RV-|offset": *)(\d+)', text)
+    used = max((int(count) for count in counts), default=0)
     if used:
         save(path, empty(scope) | {"offset": used})
     else:
