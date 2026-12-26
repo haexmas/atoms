@@ -10,20 +10,58 @@ import io
 import re
 import tokenize
 
-# A replacement field of an f-string or t-string, with one level of fields nested in it:
-# since Python 3.12 the quotes in it do not close the string.
-_FIELD = rb"\{\{|\{(?:[^{}]|\{[^{}]*\})*\}"
+
+def _plain(mark: bytes) -> bytes:
+    """A string between three ``mark`` or one, as it stands in a replacement field."""
+    return (
+        rb"%(m)s{3}(?:\\[\s\S]|[^%(m)s\\]|%(m)s(?!%(m)s{2}))*%(m)s{3}"
+        rb"|%(m)s(?!%(m)s{2})(?:\\(?:\r\n|[\s\S])|[^%(m)s\\\n])*%(m)s"
+    ) % {b"m": mark}
+
+
+def _field(excluded: bytes) -> bytes:
+    """A replacement field with up to three levels of braces nested in it.
+
+    Since Python 3.12 the quotes in it do not close the string around it. A character of
+    ``excluded`` may stand only in a string of the field.
+    """
+    part = rb"""[^{}'"%s]|%s|%s""" % (excluded, _plain(b"'"), _plain(b'"'))
+    inside = rb"(?:%s)*" % part
+    for _ in range(3):
+        inside = rb"(?:%s|\{%s\})*" % (part, inside)
+    return rb"\{(?!\{)%s\}" % inside
+
+
+def _formatted(mark: bytes, *, triple: bool) -> bytes:
+    """An f-string or t-string between three ``mark`` or one.
+
+    No two alternatives match the same text: otherwise an unterminated string would make
+    the scan try every way to split it.
+    """
+    quote = mark * 3 if triple else mark
+    text = rb"[^\\{%s]|%s(?!%s{2})" % (mark, mark, mark) if triple else rb"[^\\{\n%s]" % mark
+    # A backslash before a brace is text: the brace still opens a field.
+    escape = rb"\\(?:\r\n|[^{\r]|\r(?!\n)|(?=\{))"
+    body = rb"\{\{|%s|%s|%s" % (_field(b"" if triple else rb"\n"), escape, text)
+    return rb"(?<!\w)(?:[fFtT][rR]?|[rR][fFtT])%s(?:%s)*%s" % (quote, body, quote)
+
+
 # Comments and string literals: test code quoted in one is not test code. A formatted
 # string whose fields do not pair up is read like any other string.
 _PY_NOT_CODE = re.compile(
-    rb"#[^\n]*"
-    rb'''|(?<!\w)(?:[fFtT][rR]?|[rR][fFtT])"""(?:%(field)s|\\[\s\S]|[^"\\{]|"(?!""))*"""'''
-    rb"""|(?<!\w)(?:[fFtT][rR]?|[rR][fFtT])'''(?:%(field)s|\\[\s\S]|[^'\\{]|'(?!''))*'''"""
-    rb'''|"""[^"\\]*(?:(?:\\[\s\S]|"(?!""))[^"\\]*)*"""'''
-    rb"""|'''[^'\\]*(?:(?:\\[\s\S]|'(?!''))[^'\\]*)*'''"""
-    rb'''|"[^"\\\n]*(?:\\(?:\r\n|[\s\S])[^"\\\n]*)*"'''
-    rb"""|'[^'\\\n]*(?:\\(?:\r\n|[\s\S])[^'\\\n]*)*'"""
-    % {b"field": _FIELD}
+    b"|".join(
+        [
+            rb"#[^\n]*",
+            _formatted(b'"', triple=True),
+            _formatted(b"'", triple=True),
+            _formatted(b'"', triple=False),
+            _formatted(b"'", triple=False),
+            rb'''"""[^"\\]*(?:(?:\\[\s\S]|"(?!""))[^"\\]*)*"""''',
+            rb"""'''[^'\\]*(?:(?:\\[\s\S]|'(?!''))[^'\\]*)*'''""",
+            rb'''"[^"\\\n]*(?:\\(?:\r\n|[\s\S])[^"\\\n]*)*"''',
+            rb"""'[^'\\\n]*(?:\\(?:\r\n|[\s\S])[^'\\\n]*)*'""",
+        ]
+    )
 )
 
 

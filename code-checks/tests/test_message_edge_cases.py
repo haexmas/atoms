@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 import sys
 from pathlib import Path
 
@@ -79,3 +80,39 @@ def test_test_code_quoted_in_an_f_string_stays_hidden():
     data = b'x = f"""{y}\ndef test_quoted(): {{\n"""\ndef real(): pass\n'
     blanked = python_scan.blank_literals(data)
     assert b"test_quoted" not in blanked and b"def real" in blanked
+
+
+@pytest.mark.parametrize(
+    "literal",
+    [
+        """f"{'QQQ'}\"""",
+        """f'{QQQaQQQ}'""",
+        """f"{"QQQ"}\"""",
+        '''f"""{'}QQQ'}"""''',
+        '''f"""{ {'a': {'b': 'QQQ'}} }"""''',
+        '''rf"\\{'QQQ'}"''',
+    ],
+)
+def test_quotes_and_braces_in_an_f_string_field_hide_no_code(literal):
+    # The other kind of triple quote than the one around the field or in it.
+    quoted = literal.replace("QQQ", "'''" if '"QQQ' in literal else '"""')
+    for doc in ("'''", '"""'):
+        data = f"x = {quoted}\ndef test_real():\n    {doc}doc{doc}\n"
+        assert b"def test_real" in python_scan.blank_literals(data.encode())
+
+
+def test_a_quote_as_fill_character_does_not_open_a_string():
+    data = b"x = f'{y:\"^10}' + \"a\"\ndef test_real(): pass\n"
+    assert b"def test_real" in python_scan.blank_literals(data)
+
+
+def test_an_unterminated_f_string_does_not_stall_the_scan():
+    # In a process of its own, so that a scan trying every split fails instead of hanging.
+    code = (
+        "import python_scan\n"
+        "for part in (b'{{a}}', b'{a}', b'{\"b\"}', b'{\"\"}', b'{ {c}', b'\\\\{', b'\\\\\\r\\n'):\n"
+        "    for quote in (b'\"\"\"', b\"'\"):\n"
+        "        python_scan.blank_literals(b'f' + quote + part * 200)\n"
+    )
+    scripts = Path(python_scan.__file__).parent
+    subprocess.run([sys.executable, "-B", "-c", code], cwd=scripts, check=True, timeout=20)
