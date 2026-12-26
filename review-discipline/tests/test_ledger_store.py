@@ -95,27 +95,30 @@ def test_the_lock_of_a_scope_blocks_a_second_writer(tmp_path: Path) -> None:
     assert entered.is_set()
 
 
-def test_a_migrated_ledger_is_written_as_version_two(repo: Path) -> None:
+@pytest.mark.parametrize("version", [1, 2])
+def test_an_older_ledger_is_kept_and_written_in_the_current_version(repo: Path, version: int) -> None:
     record(repo, finding())
     path = _ledger_file(repo)
     data = json.loads(path.read_text(encoding="utf-8"))
-    data["version"] = 1
+    data["version"] = version
     path.write_text(json.dumps(data), encoding="utf-8")
 
     ok(repo, "reject", "RV-1", "--reason", "by design", "--by", "mara")
 
-    assert json.loads(path.read_text(encoding="utf-8"))["version"] == 2
+    # Not 2: scripts that know only version 2 read neither `anchored` nor `offset`.
+    assert json.loads(path.read_text(encoding="utf-8"))["version"] == 3
+    assert [e["id"] for e in ok(repo, "prior")["rejected"]] == ["RV-1"]
 
 
-def test_a_ledger_of_an_unknown_version_is_refused(repo: Path) -> None:
+def test_a_ledger_of_a_newer_version_is_refused_without_advice_to_drop_it(repo: Path) -> None:
     record(repo, finding())
     path = _ledger_file(repo)
     data = json.loads(path.read_text(encoding="utf-8"))
-    data["version"] = 3
+    data["version"] = 4
     path.write_text(json.dumps(data), encoding="utf-8")
 
     result = run(repo, "prior")
-    assert result.returncode == 2 and "not a valid ledger" in result.stderr
+    assert result.returncode == 2 and "newer review-discipline" in result.stderr
 
 
 def test_the_lock_file_keeps_the_name_older_scripts_used(tmp_path: Path) -> None:

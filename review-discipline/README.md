@@ -5,7 +5,7 @@ review from raising again what the author fixed or the operator rejected, so
 the reviewer can run on the same branch or pull request as often as you like.
 
 - Molecule id: `com.github.haexmas.atoms.review-discipline`
-- Version: `0.4.1`
+- Version: `0.4.2`
 - Delivered atoms: ten fragments under `atoms.behavior`, and
   `.review-state/review_state.py` plus its `.review-state/ledger_store.py` and `.review-state/ledger_threads.py` helpers (storage, validation and the lock; thread links)
   under the exclusive category `review_state` (standard-library Python 3.11 or
@@ -94,10 +94,12 @@ different problems; `record` refuses it. The script writes no bytecode cache, so
 running it leaves the tree clean.
 
 Storage: the ledger is validated on every load and a file of the wrong shape or
-version is refused (`forget` clears it). The file has version 2; a version 1
-ledger, written before keys existed, is read with a `legacy-…` key per finding
-and saved as version 2, so older scripts no longer misread it and rejections
-survive; link a re-raised finding to
+version is refused (`forget` clears it). The file has version 3. Older ledgers
+are read and saved as version 3, so an older script in another worktree of the
+clone refuses the file instead of misreading it: update that worktree's copy
+rather than follow its advice to `forget`, which would drop the findings. A
+version 1 ledger, written before keys existed, gets a `legacy-…` key per
+finding, so rejections survive; link a re-raised finding to
 such an entry with `matches`, after which it takes the new key. Each command
 reads stdin before it takes both historical per-scope lock files
 (`<scope>.lock` and `<scope>.json.lock`) in a stable order, so scripts from
