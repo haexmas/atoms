@@ -8,7 +8,7 @@ and mostly answered with something new. Here it is asked once per feature,
 before any code exists, and the operator sees the answer.
 
 - Molecule id: `com.github.haexmas.atoms.plan-reuse`
-- Version: `0.2.3`
+- Version: `0.3.0`
 - Delivered atoms: none. An `install_hook` adds the Spec Kit extension `reuse`
   from [`extension/`](extension/).
 - Requires: the [`speckit`](../speckit/) molecule, adopted first.
@@ -36,7 +36,9 @@ The plan must carry the result as `## Reuse`, and its tasks must make every
 A second mandatory hook, `after_tasks`, runs `/speckit-reuse-tasks`: it checks
 that `plan.md` carries `## Reuse` and that `tasks.md` extends what the section
 says, callers included, before the code that depends on it. When it has to stop, it marks
-`tasks.md` as blocked until the check passes.
+`tasks.md` as blocked until the check passes. The same command runs as a mandatory
+`before_implement` and `before_taskstoissues` hook, so a list whose session ended before
+the check is checked before anyone implements or exports it.
 
 ## Relation to other molecules
 
@@ -60,7 +62,7 @@ gets no commands, while the `before_plan` hook in `extensions.yml` asks for them
 ## Removing
 
 `spaex remove` cannot undo the hook. Run `specify extension remove reuse` to
-take both commands and the `before_plan` and `after_tasks` hooks out again.
+take both commands and all four hooks out again.
 
 ## Adopting
 

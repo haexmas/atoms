@@ -4,9 +4,10 @@ description: "Check that the task list carries out the plan's Reuse section"
 
 # Check the tasks against the Reuse section
 
-Runs after `/speckit-tasks`. `/speckit-reuse-plan` decided what is reused,
-extended and new; neither planning nor task generation checks that the decision
-survived.
+Runs after `/speckit-tasks`, and again before `/speckit-implement` and
+`/speckit-taskstoissues`, because the session that wrote the tasks may have ended
+before they were checked. `/speckit-reuse-plan` decided what is reused, extended
+and new; neither planning nor task generation checks that the decision survived.
 
 ## User Input
 
@@ -41,3 +42,7 @@ $ARGUMENTS
    ```
 
    Remove the line once every check passes.
+
+   When this ran before `/speckit-implement` or `/speckit-taskstoissues`, a stop
+   ends the turn: do not go on with the calling command, even though it expects to
+   continue once this hook has finished.

@@ -12,6 +12,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 MOLECULE_DIR = Path(__file__).resolve().parent.parent
 REPO_ROOT = MOLECULE_DIR.parent
 INSTALL_SCRIPT = MOLECULE_DIR / "install.py"
@@ -31,10 +33,11 @@ def test_extension_declares_a_mandatory_before_plan_hook() -> None:
     assert (EXTENSION_DIR / "commands" / "speckit.reuse.plan.md").is_file()
 
 
-def test_extension_checks_the_tasks_after_they_are_generated() -> None:
+@pytest.mark.parametrize("event", ["after_tasks", "before_implement", "before_taskstoissues"])
+def test_extension_checks_the_tasks_once_generated_and_before_each_use(event: str) -> None:
     manifest = (EXTENSION_DIR / "extension.yml").read_text(encoding="utf-8")
 
-    assert "  after_tasks:\n    command: speckit.reuse.tasks\n    optional: false\n" in manifest
+    assert f"  {event}:\n    command: speckit.reuse.tasks\n    optional: false\n" in manifest
     assert (EXTENSION_DIR / "commands" / "speckit.reuse.tasks.md").is_file()
 
 
@@ -71,7 +74,7 @@ def test_installer_skips_when_this_extension_version_is_registered(tmp_path: Pat
     project = tmp_path / "project"
     (project / ".specify" / "extensions").mkdir(parents=True)
     (project / ".specify" / "extensions" / ".registry").write_text(
-        json.dumps({"extensions": {"reuse": {"version": "0.2.2"}, "design": {"version": "9"}}}),
+        json.dumps({"extensions": {"reuse": {"version": "0.3.0"}, "design": {"version": "9"}}}),
         encoding="utf-8",
     )
 
