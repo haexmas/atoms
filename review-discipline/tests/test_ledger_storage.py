@@ -58,7 +58,7 @@ def test_a_corrupt_ledger_is_an_error_not_a_fresh_start(repo: Path) -> None:
     record(repo, finding())
     ledger = next((repo / ".git" / "review-state").glob("*.json"))
     data = json.loads(ledger.read_text(encoding="utf-8"))
-    data["version"] = 99
+    data["version"] = "two"
     ledger.write_text(json.dumps(data), encoding="utf-8")
     result = run(repo, "reconcile")
     assert result.returncode == 2 and "not a valid ledger" in result.stderr
