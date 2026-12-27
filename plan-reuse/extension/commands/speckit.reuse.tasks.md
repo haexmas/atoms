@@ -17,9 +17,15 @@ $ARGUMENTS
 
 ## Steps
 
-1. **Read `## Reuse` in the feature's `plan.md`.** When the section is missing,
-   say so and stop: `/speckit-reuse-plan` has to run and the plan has to carry
-   its result before the tasks can be trusted.
+1. **Read `## Reuse` in the feature's `plan.md`.** When there is no `tasks.md`,
+   write nothing, name `/speckit-tasks` and end: there is nothing to check.
+
+   When the section is missing, say so and stop: `/speckit-reuse-plan` has to run
+   and the plan has to carry its result before the tasks can be trusted. For a
+   feature planned before this check existed, the operator may waive it instead.
+   Only when they say so, add `## Reuse` to `plan.md` with the single line
+   "Waived by the operator: <reason>". A section with that line passes every
+   check below.
 
 2. **Check every "Extended" entry against `tasks.md`.** There must be a task
    that extends the artifact and covers each caller the entry names, ordered
@@ -30,7 +36,9 @@ $ARGUMENTS
    created in the file its entry names.
 
 4. **Repair `tasks.md`** where a check fails, in its own format, and list what
-   changed. When the failure shows that the decision itself is wrong, stop for
+   changed. Keep the ID and the `[X]` mark of every existing task and give an added
+   task an unused ID: the list may already be partly implemented or exported as
+   issues. When the failure shows that the decision itself is wrong, stop for
    the operator instead.
 
 5. **Mark a list that is not ready.** Whenever a step above stops, first write
@@ -41,7 +49,8 @@ $ARGUMENTS
    > **BLOCKED**: the Reuse check is open (<reason>). Do not implement or export these tasks.
    ```
 
-   Remove the line once every check passes.
+   Remove the line once every check passes. When its reason is a question to the
+   operator, that takes their answer too, and `plan.md` has to reflect it.
 
    When this ran before `/speckit-implement` or `/speckit-taskstoissues`, a stop
    ends the turn: do not go on with the calling command, even though it expects to

@@ -38,7 +38,9 @@ that `plan.md` carries `## Reuse` and that `tasks.md` extends what the section
 says, callers included, before the code that depends on it. When it has to stop, it marks
 `tasks.md` as blocked until the check passes. The same command runs as a mandatory
 `before_implement` and `before_taskstoissues` hook, so a list whose session ended before
-the check is checked before anyone implements or exports it.
+the check is checked before anyone implements or exports it. A feature planned without
+`## Reuse` stops there: run `/speckit-reuse-plan` and add its result to `plan.md`, or tell
+the agent to waive the check for that feature, which it records in `plan.md`.
 
 ## Relation to other molecules
 

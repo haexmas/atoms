@@ -84,6 +84,9 @@ adds, before the plan is written: a mandatory `before_plan` hook sorts each
 piece of code the feature needs into "reused as it is", "extended" or "new",
 and the plan carries the result as `## Reuse`. It uses the project's code
 graph where there is one and text search otherwise.
+The task list is checked against that section
+once generated and again before it is implemented or exported as issues; a
+failed check stops both.
 
 - Atom id: `com.github.haexmas.atoms.plan-reuse`
 - Kind: Spec Kit extension (install hook only, no delivered atoms)
