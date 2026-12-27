@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -470,6 +471,25 @@ def test_a_file_turned_into_a_submodule_does_not_break_the_hook(worktree: Path) 
     git(worktree, "add", "module.py")
     git(worktree, "commit", "--no-verify", "-qm", "feat: add module")
     git(worktree, "update-index", "--cacheinfo", f"160000,{'1' * 40},module.py")
+
+    result = run_check(worktree, "--hook")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_a_crlf_test_class_with_a_comment_is_reported(worktree: Path) -> None:
+    (worktree / "app.py").write_bytes(b"class TestA:  # c\r\n    def test_x(self): pass\r\n")
+    git(worktree, "add", "app.py")
+
+    result = run_check(worktree, "--hook")
+
+    assert result.returncode == 1 and "app.py" in result.stdout, result.stdout + result.stderr
+
+
+def test_a_file_name_that_is_not_utf8_does_not_break_the_hook(worktree: Path) -> None:
+    Path(os.fsdecode(os.fsencode(worktree) + b"/caf\xe9.txt")).write_text("x", encoding="utf-8")
+    git(worktree, "add", "-A")
+    git(worktree, "commit", "--no-verify", "-qm", "feat: add fixture")
 
     result = run_check(worktree, "--hook")
 

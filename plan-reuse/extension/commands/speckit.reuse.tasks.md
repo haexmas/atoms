@@ -34,7 +34,8 @@ $ARGUMENTS
 
 3. **Check for second versions.** No task may write a second implementation of
    an artifact listed as "Reused as it is" or "Extended". Every "New" one is
-   created in the file its entry names.
+   created in the file its entry names. The entries of `## UI Building Blocks`
+   count here too.
 
 4. **Repair `tasks.md`** where a check fails, in its own format, and list what
    changed. Right after `/speckit-tasks` any task may be rewritten. Later the list

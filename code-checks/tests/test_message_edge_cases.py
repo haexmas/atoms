@@ -159,4 +159,4 @@ def test_quotes_in_comments_and_format_specs_hide_no_code(literal):
 def test_a_scissors_line_git_cannot_have_written_hides_no_attribution():
     # With ``auto`` Git takes ``;`` only when a line of the message starts with ``#``.
     message = f"feat: x\n\n;{SCISSORS}{AGENT}\n"
-    assert findings(message, comment="", cleanup="whitespace")
+    assert findings(message, comment="", cleanup="scissors")
