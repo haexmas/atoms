@@ -64,7 +64,8 @@ $ARGUMENTS
    `## Reuse`. The plan written next MUST contain this section unchanged, and
    its tasks MUST make every "Extended" change, with its callers, before the
    code that depends on it. When the feature already has a `plan.md` and this
-   command was run by itself, write the section into that file.
+   command was run by itself, write the section into that file, in place of an
+   existing one.
 
    When the feature needs no code that could exist already (a configuration
    value, a text change), output `## Reuse` with the single line
