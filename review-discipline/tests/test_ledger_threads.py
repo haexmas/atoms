@@ -210,3 +210,11 @@ def test_forget_keeps_counting_even_when_the_ledger_is_corrupt(repo: Path) -> No
     ledger.write_text(json.dumps(data), encoding="utf-8")
     ok(repo, "forget")
     assert record(repo, finding())["new"][0]["id"] == "RV-2"
+
+
+def test_removed_code_inside_identical_long_blocks_takes_a_longer_anchor(repo: Path) -> None:
+    block = "".join(f"step({i})\n" for i in range(41))
+    edit(repo, "pay.py", block + block.replace("step(20)\n", ""))
+    # The old lines from the end of the first block into the one that lost a line.
+    old = "\n".join([*block.splitlines()[-1:], *block.splitlines()[:21]])
+    assert record(repo, finding(anchor=old, removed_code=True))["new"][0]["id"] == "RV-1"
