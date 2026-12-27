@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
 from conftest import git, run_check
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".code-checks"))
+import rust_scan  # noqa: E402
 
 
 @pytest.mark.parametrize(
@@ -141,3 +145,12 @@ def test_rust_test_only_item_in_a_test_file_passes(repo: Path) -> None:
     result = run_check(repo)
 
     assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.parametrize(
+    "feature",
+    ['/* "e2e" */ "std"', '"std" /* not "test" */', '"std" // "mock"\n'],
+)
+def test_a_comment_in_cfg_names_no_test_feature(feature):
+    source = f"#[cfg(any(test, feature = {feature}))]\nfn helper() {{}}\n"
+    assert rust_scan.rust_inline_tests(source.encode()) is None

@@ -463,3 +463,14 @@ def test_file_matching_a_declared_test_file_pattern_passes(repo: Path) -> None:
 
     assert undeclared.returncode == 1
     assert declared.returncode == 0, declared.stdout
+
+
+def test_a_file_turned_into_a_submodule_does_not_break_the_hook(worktree: Path) -> None:
+    (worktree / "module.py").write_text("x = 1\n", encoding="utf-8")
+    git(worktree, "add", "module.py")
+    git(worktree, "commit", "--no-verify", "-qm", "feat: add module")
+    git(worktree, "update-index", "--cacheinfo", f"160000,{'1' * 40},module.py")
+
+    result = run_check(worktree, "--hook")
+
+    assert result.returncode == 0, result.stdout + result.stderr

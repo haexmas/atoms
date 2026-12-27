@@ -308,10 +308,12 @@ def _candidates(root: Path, *, staged: bool, exclude: list[str]) -> list[str]:
         if staged
         else ("ls-files", "-z")
     )
+    index = _git(root, "ls-files", "-s", "-z").split("\0")
+    gitlinks = {entry.partition("\t")[2] for entry in index if entry.startswith("160000 ")}
     return sorted(
         path
         for path in _git(root, *listing).split("\0")
-        if path
+        if path and path not in gitlinks
         and Path(path).suffix in SOURCE_SUFFIXES
         and not any(fnmatch.fnmatch(path, pattern) for pattern in (*_TOOL_OWNED, *exclude))
         and (staged or (root / path).is_file())
