@@ -124,9 +124,12 @@ def test_an_unterminated_f_string_does_not_stall_the_scan():
     # In a process of its own, so that a scan trying every split fails instead of hanging.
     code = (
         "import python_scan\n"
-        "for part in (b'{{a}}', b'{a}', b'{\"b\"}', b'{\"\"}', b'{ {c}', b'\\\\{', b'\\\\\\r\\n'):\n"
+        "parts = (b'{{a}}', b'{a}', b'{\"b\"}', b'{\"\"}', b'{ {c}', b'\\\\{', b'\\\\\\r\\n',\n"
+        "         b':%', b'{x:%a', b':\"^', b'{x:\"^a')\n"
+        "for part in parts:\n"
         "    for quote in (b'\"\"\"', b\"'\"):\n"
         "        python_scan.blank_literals(b'f' + quote + part * 200)\n"
+        "        python_scan.blank_literals(b'f' + quote + b'{x' + part * 200)\n"
     )
     scripts = Path(python_scan.__file__).parent
     subprocess.run([sys.executable, "-B", "-c", code], cwd=scripts, check=True, timeout=20)
