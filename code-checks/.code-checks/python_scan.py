@@ -7,6 +7,7 @@ Delivered by the ``com.github.haexmas.atoms.code-checks`` molecule next to
 from __future__ import annotations
 
 import io
+import re
 import tokenize
 
 # The parts of an f-string (Python 3.12) and a t-string (3.14); older versions read a
@@ -49,12 +50,11 @@ def _literal_spans(text: str):
 
 def blank_literals(data: bytes) -> bytes:
     """``data`` in UTF-8 without comment and literal contents; every newline stays in place."""
-    lines = _decode(data).split("\n")
-    for (first, start), (last, end) in _literal_spans("\n".join(lines)):
-        for row in range(first - 1, last):
-            line = lines[row]
-            left = start if row == first - 1 else 0
-            right = end if row == last - 1 else len(line)
-            blank = "".join(char if char == "\r" else " " for char in line[left:right])
-            lines[row] = line[:left] + blank + line[right:]
-    return "\n".join(lines).encode()
+    text = _decode(data)
+    starts = [0, *(found.end() for found in re.finditer("\n", text))]
+    pieces, done = [], 0
+    for (first, start), (last, end) in _literal_spans(text):
+        left, right = starts[first - 1] + start, starts[last - 1] + end
+        pieces += [text[done:left], re.sub(r"[^\n]", " ", text[left:right])]
+        done = right
+    return "".join([*pieces, text[done:]]).encode()

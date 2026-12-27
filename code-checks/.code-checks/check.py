@@ -217,7 +217,7 @@ _INLINE_TESTS: dict[str, Callable[[bytes], "re.Match[bytes] | None"]] = {
     # methods; the two line kinds in between cannot both match, keeping misses linear.
     ".py": _python_tests(
         r"^(?:async[ \t]+)?def test_\w*[ \t]*\(|^class \w+\(.*\bTestCase\b.*\):"
-        r"|^class Test\w*\b[^\n]*:[ \t]*\n(?:[ \t]+\S[^\n]*\n|[ \t]*\n)*?"
+        r"|^class Test\w*\b[^\n]*:[ \t\r]*\n(?:[ \t]+\S[^\n]*\n|[ \t\r]*\n)*?"
         r"[ \t]+(?:async[ \t]+)?def test_\w*[ \t]*\("
     ),
     ".go": _pattern(r"^func Test\w*\([ \t]*\w+[ \t]+\*testing\.T[ \t]*\)").search,
@@ -238,7 +238,7 @@ class CheckError(Exception):
 def _git(root: Path | None, *args: str) -> str:
     try:
         result = subprocess.run(
-            ["git", *args], cwd=root, capture_output=True, text=True, check=False
+            ["git", *args], cwd=root, capture_output=True, errors="surrogateescape", check=False
         )
     except OSError as exc:
         raise CheckError(f"could not run git: {exc}") from exc
