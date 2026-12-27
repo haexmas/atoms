@@ -40,7 +40,8 @@ says, callers included, before the code that depends on it. When it has to stop,
 `before_implement` and `before_taskstoissues` hook, so a list whose session ended before
 the check is checked before anyone implements or exports it. A feature planned without
 `## Reuse` stops there: run `/speckit-reuse-plan` and add its result to `plan.md`, or tell
-the agent to waive the check for that feature, which it records in `plan.md`.
+the agent to waive the check for that feature, which it records in `plan.md`. For a partly
+implemented feature the waiver is usually the better choice.
 
 ## Relation to other molecules
 
