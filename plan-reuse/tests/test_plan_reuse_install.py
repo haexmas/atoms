@@ -74,7 +74,7 @@ def test_installer_skips_when_this_extension_version_is_registered(tmp_path: Pat
     project = tmp_path / "project"
     (project / ".specify" / "extensions").mkdir(parents=True)
     (project / ".specify" / "extensions" / ".registry").write_text(
-        json.dumps({"extensions": {"reuse": {"version": "0.3.0"}, "design": {"version": "9"}}}),
+        json.dumps({"extensions": {"reuse": {"version": "0.3.1"}, "design": {"version": "9"}}}),
         encoding="utf-8",
     )
 
