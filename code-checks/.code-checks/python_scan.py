@@ -11,6 +11,10 @@ import re
 import tokenize
 
 
+# A format spec in which a quote is text: a quote as the fill character, or a date format.
+_SPEC = rb"""(?:['"](?=[<>=^][^'"}\n]*\})|%[^{}\n]*)"""
+
+
 def _plain(mark: bytes) -> bytes:
     """A string between three ``mark`` or one, as it stands in a replacement field."""
     return (
@@ -25,7 +29,8 @@ def _field(excluded: bytes) -> bytes:
     Since Python 3.12 the quotes in it do not close the string around it. A character of
     ``excluded`` may stand only in a string of the field.
     """
-    part = rb"""[^{}'"%s]|%s|%s""" % (excluded, _plain(b"'"), _plain(b'"'))
+    strings = rb"%s|%s" % (_plain(b"'"), _plain(b'"'))
+    part = rb"""[^{}:'"%s]|:%s|:(?!%s)|%s""" % (excluded, _SPEC, _SPEC, strings)
     inside = rb"(?:%s)*" % part
     for _ in range(3):
         inside = rb"(?:%s|\{%s\})*" % (part, inside)
@@ -38,12 +43,13 @@ def _formatted(mark: bytes, *, triple: bool) -> bytes:
     No two alternatives match the same text: otherwise an unterminated string would make
     the scan try every way to split it.
     """
-    quote = mark * 3 if triple else mark
+    quote = mark * 3 if triple else rb"%s(?!%s{2})" % (mark, mark)
+    end = mark * 3 if triple else mark
     text = rb"[^\\{%s]|%s(?!%s{2})" % (mark, mark, mark) if triple else rb"[^\\{\n%s]" % mark
     # A backslash before a brace is text: the brace still opens a field.
     escape = rb"\\(?:\r\n|[^{\r]|\r(?!\n)|(?=\{))"
     body = rb"\{\{|%s|%s|%s" % (_field(b"" if triple else rb"\n"), escape, text)
-    return rb"(?<!\w)(?:[fFtT][rR]?|[rR][fFtT])%s(?:%s)*%s" % (quote, body, quote)
+    return rb"(?<!\w)(?:[fFtT][rR]?|[rR][fFtT])%s(?:%s)*%s" % (quote, body, end)
 
 
 # Comments and string literals: test code quoted in one is not test code. A formatted

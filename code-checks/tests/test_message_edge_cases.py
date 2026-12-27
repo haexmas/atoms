@@ -106,6 +106,20 @@ def test_a_quote_as_fill_character_does_not_open_a_string():
     assert b"def test_real" in python_scan.blank_literals(data)
 
 
+@pytest.mark.parametrize(
+    "field",
+    ["{y:'^10}", '{y:"^10}', "{y:%H o'clock}", '{y:%H"%M}', "{y # it's\n}", "{((({{{{1}}}})))}"],
+)
+@pytest.mark.parametrize("quote", ["\"\"\"", "'''"])
+def test_a_field_the_scan_cannot_pair_up_does_not_shift_the_literals_after_it(field, quote):
+    data = (
+        f"d = {{\n    'k': f{quote}{field}{quote},\n}}\ndef test_real(): pass\n"
+        f"z = {quote}\ndef test_quoted(): pass\n{quote}\n"
+    )
+    blanked = python_scan.blank_literals(data.encode())
+    assert b"def test_real" in blanked and b"test_quoted" not in blanked
+
+
 def test_an_unterminated_f_string_does_not_stall_the_scan():
     # In a process of its own, so that a scan trying every split fails instead of hanging.
     code = (
