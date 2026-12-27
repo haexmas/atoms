@@ -12,7 +12,8 @@ import tokenize
 
 
 # A format spec in which a quote is text: a quote as the fill character, or a date format.
-_SPEC = rb"""(?:['"](?=[<>=^][^'"}\n]*\})|%[^{}\n]*)"""
+# The last lookahead leaves the date format one length to match, not every shorter one too.
+_SPEC = rb"""(?:['"](?=[<>=^][^'"}\n]*\})|%[^{}\n]*(?![^{}\n]))"""
 
 
 def _plain(mark: bytes) -> bytes:
