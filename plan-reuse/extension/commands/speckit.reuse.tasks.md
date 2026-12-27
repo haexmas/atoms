@@ -23,8 +23,8 @@ $ARGUMENTS
    When the section is missing, say so and stop: `/speckit-reuse-plan` has to run
    and the plan has to carry its result before the tasks can be trusted. For a
    feature planned before this check existed, the operator may waive it instead.
-   Only when they say so, add `## Reuse` to `plan.md` with the single line
-   "Waived by the operator: <reason>". A section with that line passes every
+   Only when they say so, write `## Reuse` in `plan.md`, in place of an existing
+   section, with the single line "Waived by the operator: <reason>". A section with that line passes every
    check below.
 
 2. **Check every "Extended" entry against `tasks.md`.** There must be a task
@@ -41,10 +41,11 @@ $ARGUMENTS
    and mark of every existing task as they are and put missing work into added
    tasks with unused IDs. Stop for the operator instead when adding tasks cannot
    repair the list, for example because an existing task writes a second version,
-   or when the failure shows that the decision itself is wrong.
+   or when the failure shows that the decision itself is wrong. With their consent
+   existing tasks may be rewritten too.
 
 5. **Mark a list that is not ready.** Whenever a step above stops, first write
-   this line directly below the title of `tasks.md`, so that no later session
+   this line directly below the title of `tasks.md`, in place of an earlier one, so that no later session
    implements the tasks or turns them into issues:
 
    ```text
