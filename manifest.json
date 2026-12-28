@@ -2,6 +2,9 @@
   "spaex_version": "4",
   "publisher": "com.github.haexmas.atoms",
   "molecules": {
+    "com.github.haexmas.atoms.fwbg-research": {
+      "path": "fwbg-research"
+    },
     "com.github.haexmas.atoms.speckit": {
       "path": "speckit"
     },
