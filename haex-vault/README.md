@@ -352,6 +352,13 @@ worktrees at about 58 GB of their own and the primary `debug/incremental` alone 
 
 Needs haex-vault's `scripts/worktrees.ts` (haex-vault PR #1441).
 
+## Links from the app under development (v0.16.1)
+
+`.devshell/packages.nix` puts an `xdg-open` in front of the host's one (Linux only). An app
+started from the devShell inherits its `LD_LIBRARY_PATH`; a host browser that inherits it too
+loads Nix libraries against the host's libc and exits at once, without any error in the app. The
+wrapper drops the variable and hands over to the next `xdg-open` on `PATH`.
+
 ### PipeWire for desktop control (v0.17.0)
 
 `pipewire` provides `libpipewire` and its headers. haex-vault needs it to build and to run desktop control
