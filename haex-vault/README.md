@@ -8,7 +8,7 @@ Linux, beyond what the generic
 provide, plus behavior rules for agents working in haex-vault (v0.10.0 and v0.12.0).
 
 - Atom id: `com.github.haexmas.atoms.haex-vault`
-- Version: `0.16.0`
+- Version: `0.17.0`
 - Delivered atoms: a package fragment under `atoms.nix_packages`,
   `.devshell/packages.nix` under `atoms.devshell_packages` (v0.6.0, see
   "End-to-end test tooling" below) and `.devshell/rust-toolchain.toml`
@@ -351,3 +351,8 @@ worktrees at about 58 GB of their own and the primary `debug/incremental` alone 
   names the safe cleanup while the disk is low.
 
 Needs haex-vault's `scripts/worktrees.ts` (haex-vault PR #1441).
+
+### PipeWire for desktop control (v0.17.0)
+
+`pipewire` provides `libpipewire` and its headers. haex-vault needs it to build and to run desktop control
+on Wayland (spec 126): the pictures of the screen arrive over PipeWire.
