@@ -8,7 +8,7 @@ Linux, beyond what the generic
 provide, plus behavior rules for agents working in haex-vault (v0.10.0 and v0.12.0).
 
 - Atom id: `com.github.haexmas.atoms.haex-vault`
-- Version: `0.16.1`
+- Version: `0.17.0`
 - Delivered atoms: a package fragment under `atoms.nix_packages`,
   `.devshell/packages.nix` under `atoms.devshell_packages` (v0.6.0, see
   "End-to-end test tooling" below) and `.devshell/rust-toolchain.toml`
@@ -358,3 +358,8 @@ Needs haex-vault's `scripts/worktrees.ts` (haex-vault PR #1441).
 started from the devShell inherits its `LD_LIBRARY_PATH`; a host browser that inherits it too
 loads Nix libraries against the host's libc and exits at once, without any error in the app. The
 wrapper drops the variable and hands over to the next `xdg-open` on `PATH`.
+
+### PipeWire for desktop control (v0.17.0)
+
+`pipewire` provides `libpipewire` and its headers. haex-vault needs it to build and to run desktop control
+on Wayland (spec 126): the pictures of the screen arrive over PipeWire.
