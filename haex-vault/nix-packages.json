@@ -24,5 +24,6 @@
   "llvmPackages.libclang.lib",
   "jdk17",
   "cmake",
-  "xz"
+  "xz",
+  "ast-grep"
 ]

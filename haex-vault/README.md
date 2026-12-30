@@ -8,7 +8,7 @@ Linux, beyond what the generic
 provide, plus behavior rules for agents working in haex-vault (v0.10.0 and v0.12.0).
 
 - Atom id: `com.github.haexmas.atoms.haex-vault`
-- Version: `0.18.0`
+- Version: `0.19.0`
 - Delivered atoms: a package fragment under `atoms.nix_packages`,
   `.devshell/packages.nix` under `atoms.devshell_packages` (v0.6.0, see
   "End-to-end test tooling" below) and `.devshell/rust-toolchain.toml`
@@ -368,3 +368,11 @@ on Wayland (spec 126): the pictures of the screen arrive over PipeWire.
 
 `libxkbcommon` is the other native library the desktop control library links (spec 126): it reads the
 keyboard layout. Without it the linker stops at `-lxkbcommon`.
+
+### ast-grep for the shared-rules check (v0.19.0)
+
+`ast-grep` runs haex-vault's `pnpm check:shared-rules`, the check against own copies of rules that
+must have one implementation. The behaviour molecule
+[`com.github.haexmas.atoms.ast-grep`](../ast-grep/) deliberately installs no binary, so the
+package belongs to haex-vault's own shell. CI installs the same version from PyPI.
+
