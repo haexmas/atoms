@@ -3,11 +3,12 @@
 Behavior atom for language-agnostic coding guidance.
 
 - Atom id: `com.github.haexmas.atoms.general-coding`
-- Version: `0.7.0`
+- Version: `0.8.0`
 - Delivered atom: `general-coding.md` under `atoms.behavior`
 
 The atom covers repository-local worktrees, pull requests as the only way
-to the default branch when the repository has a remote, practical decisions about line
+to the default branch when the repository has a remote, a review with the
+harness's code review skill before every pull request, practical decisions about line
 counts, function and file boundaries, module structure, dependencies,
 abstractions, tests, and review size. Its thresholds are intentionally soft
 prompts, not hard quality gates. It also prohibits LLM agents from leaving
