@@ -25,5 +25,6 @@
   "jdk17",
   "cmake",
   "xz",
-  "ast-grep"
+  "ast-grep",
+  "cargo-nextest"
 ]
