@@ -8,6 +8,7 @@
   "librsvg",
   "alsa-lib",
   "pipewire",
+  "libxkbcommon",
   "pkg-config",
   "cudatoolkit",
   "lld",

@@ -8,7 +8,7 @@ Linux, beyond what the generic
 provide, plus behavior rules for agents working in haex-vault (v0.10.0 and v0.12.0).
 
 - Atom id: `com.github.haexmas.atoms.haex-vault`
-- Version: `0.17.0`
+- Version: `0.18.0`
 - Delivered atoms: a package fragment under `atoms.nix_packages`,
   `.devshell/packages.nix` under `atoms.devshell_packages` (v0.6.0, see
   "End-to-end test tooling" below) and `.devshell/rust-toolchain.toml`
@@ -363,3 +363,8 @@ wrapper drops the variable and hands over to the next `xdg-open` on `PATH`.
 
 `pipewire` provides `libpipewire` and its headers. haex-vault needs it to build and to run desktop control
 on Wayland (spec 126): the pictures of the screen arrive over PipeWire.
+
+### xkbcommon for desktop control (v0.18.0)
+
+`libxkbcommon` is the other native library the desktop control library links (spec 126): it reads the
+keyboard layout. Without it the linker stops at `-lxkbcommon`.
